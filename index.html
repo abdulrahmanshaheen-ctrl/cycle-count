@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cycle Count</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--tx:#1b1f24;--mut:#6b7280;--pri:#c65d00;--ok:#15803d;--bad:#b91c1c;--bd:#d9dce1}
+@media (prefers-color-scheme:dark){:root{--bg:#14161a;--card:#1f2228;--tx:#eceef1;--mut:#9aa1ab;--bd:#343841}}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--tx);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{background:var(--pri);color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center}
+header b{font-size:18px}
+main{padding:12px;max-width:760px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px;margin-bottom:10px}
+button{font:inherit;border:0;border-radius:8px;padding:10px 14px;background:var(--pri);color:#fff;cursor:pointer}
+button.sec{background:transparent;color:var(--pri);border:1px solid var(--pri)}
+button.ok{background:var(--ok)} button.bad{background:var(--bad)}
+button:disabled{opacity:.5}
+input,textarea,select{font:inherit;width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx)}
+label{display:block;margin:8px 0 4px;color:var(--mut);font-size:13px}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.row>button{flex:0 0 auto}
+.line{display:grid;grid-template-columns:1fr 90px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--bd)}
+.line.hit{background:rgba(198,93,0,.15)}
+.line small{color:var(--mut);display:block}
+.msg{padding:10px;border-radius:8px;margin:8px 0}
+.msg.err{background:rgba(185,28,28,.15);color:var(--bad)}.msg.good{background:rgba(21,128,61,.15);color:var(--ok)}.msg.warn{background:rgba(198,93,0,.15)}
+.tag{display:inline-block;font-size:11px;padding:2px 6px;border-radius:6px;background:var(--bd)}
+#cam{position:fixed;inset:0;background:#000;z-index:9;display:none;flex-direction:column}
+#cam div#reader{flex:1}
+#camBar{padding:12px;background:#111;color:#fff}
+#camTxt{margin-bottom:10px;text-align:center;font-size:20px;min-height:28px;direction:ltr;unicode-bidi:plaintext;word-break:break-all}
+#camBar button{padding:14px;font-size:18px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px;border-bottom:1px solid var(--bd);text-align:start}
+.hidden{display:none}
+input,textarea{direction:ltr;text-align:left}
+b,td,th,small,.tag{unicode-bidi:plaintext}
+</style>
+</head>
+<body>
+<header><b>جرد المخزن</b><span id="who"></span></header>
+<main id="app"></main>
+<div id="cam"><div id="reader"></div><div id="camBar"><div id="camTxt"></div><div class="row"><button class="ok" id="camOk" disabled>✔ اعتمد</button><button class="bad" id="camClose">إغلاق</button></div></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,doc,getDoc,setDoc,collection,query,where,getDocs,writeBatch,limit,getCountFromServer,arrayUnion,arrayRemove} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+/* ====== عدّل الجزئين دول بس ====== */
+const firebaseConfig = {
+  apiKey: "AIzaSyBcB9qlcI1ffeOUhhNKbxNWpk3iq5Ahjrw",
+  authDomain: "talabat-cc-app.firebaseapp.com",
+  projectId: "talabat-cc-app",
+  storageBucket: "talabat-cc-app.firebasestorage.app",
+  messagingSenderId: "709534359219",
+  appId: "1:709534359219:web:cd4e7aa656af84942a5ac6"
+};
+/* ================================= */
+
+const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
+const $ = s => document.querySelector(s), A = $("#app");
+let user = null, isAdmin = false;
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const norm = s => String(s ?? "").trim();
+const lc = s => norm(s).toLowerCase();
+const ck = b => "c" + ([...String(b)].reduce((a,c) => (a*31 + c.charCodeAt(0)) >>> 0, 7) % 256);
+const mcache = new Map();
+async function masterLookup(code){
+  const id = ck(code);
+  if(!mcache.has(id)){ const sn = await getDoc(doc(db,"masterc",id)); mcache.set(id, sn.exists() ? (sn.data().d || []) : []); }
+  return mcache.get(id).find(x => x.b === code) || null;
+}
+const taskId = (round, loc) => (round + "__" + loc).replace(/[\/\s]/g, "_");
+
+/* ---------- الكاميرا (تثبيت يدوي) ---------- */
+let scanner = null, camTimer = null;
+function scan(cb){
+  const MSG = "وجّه الكاميرا على الباركود وثبّت إيدك";
+  let cand = null, seen = {t:"", n:0}, lastSeen = 0;
+  $("#cam").style.display = "flex"; $("#camTxt").textContent = MSG; $("#camOk").disabled = true;
+  const reset = () => { cand = null; $("#camOk").disabled = true; $("#camTxt").textContent = MSG; };
+  const F = Html5QrcodeSupportedFormats;
+  scanner = new Html5Qrcode("reader", {
+    formatsToSupport:[F.QR_CODE, F.CODE_128, F.CODE_39, F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E],
+    experimentalFeatures:{useBarCodeDetectorIfSupported:true}, verbose:false
+  });
+  $("#camOk").onclick = () => { if(!cand) return; const v = cand; stopCam(); cb(v); };
+  camTimer = setInterval(() => { if(cand && Date.now() - lastSeen > 1500) reset(); }, 400);
+  scanner.start({facingMode:"environment"}, {fps:8, qrbox:(w,h) => ({width:Math.floor(w*0.85), height:Math.floor(Math.min(h*0.5,160))})},
+    txt => {
+      lastSeen = Date.now();
+      if(txt === seen.t) seen.n++; else { seen = {t:txt, n:1}; if(cand) reset(); }
+      if(seen.n >= 3 && cand !== txt){ cand = txt; $("#camTxt").textContent = txt; $("#camOk").disabled = false; if(navigator.vibrate) navigator.vibrate(60); }
+    }, () => {}).catch(e => { stopCam(); alert("الكاميرا مش شغالة: " + e); });
+}
+function stopCam(){
+  clearInterval(camTimer); camTimer = null;
+  $("#cam").style.display = "none";
+  if(scanner){ const sc = scanner; scanner = null; sc.stop().catch(()=>{}).finally(()=>{ try{ sc.clear(); }catch(e){} }); }
+}
+$("#camClose").onclick = stopCam;
+
+/* ---------- CSV ---------- */
+function parseCSV(text){
+  const rows = []; let r = [], f = "", q = false;
+  for(let i=0;i<text.length;i++){
+    const c = text[i];
+    if(q){ if(c=='"'){ if(text[i+1]=='"'){f+='"';i++} else q=false } else f+=c }
+    else if(c=='"') q=true;
+    else if(c==','||c=='\t'){ r.push(f); f="" }
+    else if(c=='\n'||c=='\r'){ if(c=='\r'&&text[i+1]=='\n') i++; r.push(f); f=""; if(r.some(x=>x!=="")) rows.push(r); r=[] }
+    else f+=c;
+  }
+  r.push(f); if(r.some(x=>x!=="")) rows.push(r);
+  const head = rows.shift().map(h => lc(h));
+  return rows.map(row => { const o = {}; head.forEach((h,i)=>o[h]=norm(row[i])); return o; });
+}
+const readFile = f => new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsText(f); });
+
+const readBuf = f => new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsArrayBuffer(f); });
+async function parseFile(f){
+  if(/\.xlsx?$/i.test(f.name)){
+    if(typeof XLSX === "undefined") throw new Error("مكتبة الإكسيل ما اتحمّلتش. جرّب CSV أو تأكد من النت.");
+    const wb = XLSX.read(await readBuf(f), {type:"array", cellNF:true});
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    if(!ws || !ws["!ref"]) return [];
+    const rg = XLSX.utils.decode_range(ws["!ref"]), rows = [];
+    for(let r = rg.s.r; r <= rg.e.r; r++){
+      const row = [];
+      for(let c = rg.s.c; c <= rg.e.c; c++){
+        const cell = ws[XLSX.utils.encode_cell({r, c})];
+        let v = "";
+        if(cell){
+          if(cell.t === "n" && cell.z && XLSX.SSF.is_date(cell.z)) v = cell.w ?? String(cell.v);
+          else if(cell.t === "n") v = String(cell.v);
+          else v = cell.v ?? cell.w ?? "";
+        }
+        row.push(norm(v));
+      }
+      if(row.some(x => x !== "")) rows.push(row);
+    }
+    const head = rows.shift().map(h => lc(h));
+    return rows.map(row => { const o = {}; head.forEach((h,i) => o[h] = row[i]); return o; });
+  }
+  return parseCSV(await readFile(f));
+}
+function csvOut(rows){ return rows.map(r => r.map(v => '"' + String(v ?? "").replace(/"/g,'""') + '"').join(",")).join("\n"); }
+function download(name, text){ const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff"+text],{type:"text/csv"})); a.download = name; a.click(); }
+
+/* ---------- تخزين محلي للستوك ---------- */
+const idbOpen = () => new Promise((res,rej) => { const r = indexedDB.open("cc",1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const idbSet = async (k,v) => { const d = await idbOpen(); return new Promise((res,rej) => { const tx = d.transaction("kv","readwrite"); tx.objectStore("kv").put(v,k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); };
+const idbGet = async k => { const d = await idbOpen(); return new Promise((res,rej) => { const q = d.transaction("kv").objectStore("kv").get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); };
+
+/* ---------- دخول ---------- */
+onAuthStateChanged(auth, async u => {
+  user = u; isAdmin = false;
+  if(u){ try{ await getDoc(doc(db,"config","admins")); isAdmin = true; }catch(e){ isAdmin = false; } }
+  $("#who").innerHTML = u ? `${esc((u.email || "").replace(/@cc\.app$/i,""))} <button class="sec" style="color:#fff;border-color:#fff;padding:4px 8px" id="out">خروج</button>` : "";
+  if(u) $("#out").onclick = () => signOut(auth);
+  u ? route() : login();
+});
+function login(){
+  A.innerHTML = `<div class="card"><b>دخول العدّاد</b>
+    <label>اسم المستخدم</label><input id="un" autocomplete="username" autocapitalize="none" placeholder="username">
+    <label>الباسورد</label><input id="pw" type="password" autocomplete="current-password">
+    <button id="pl" style="margin-top:10px;width:100%">دخول</button></div>
+    <div class="card"><b>دخول الأدمن</b><p><small>بحساب Google</small></p><button class="sec" id="g" style="width:100%">دخول بـ Google</button></div>
+    <div id="e"></div>`;
+  const showErr = m => $("#e").innerHTML = `<div class="msg err">${esc(m)}</div>`;
+  const pwLogin = () => {
+    const u = lc($("#un").value), p = $("#pw").value;
+    if(!u || !p){ showErr("اكتب اسم المستخدم والباسورد"); return; }
+    const em = u.includes("@") ? u : u + "@cc.app";
+    $("#pl").disabled = true;
+    signInWithEmailAndPassword(auth, em, p).catch(e => {
+      $("#pl").disabled = false;
+      showErr(/invalid-credential|wrong-password|user-not-found|invalid-email/.test(e.code || "") ? "اسم المستخدم أو الباسورد غلط" : e.message);
+    });
+  };
+  $("#pl").onclick = pwLogin;
+  $("#pw").addEventListener("keydown", e => { if(e.key === "Enter") pwLogin(); });
+  $("#g").onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(e => showErr(e.message));
+}
+const navigate = h => { if(location.hash === h) route(); else location.hash = h; };
+window.addEventListener("hashchange", () => route());
+function shell(){
+  if(isAdmin){
+    A.innerHTML = `<div class="row"><button id="m1">العدّاد</button><button class="sec" id="m2">الأدمن</button></div><div id="v"></div>`;
+    $("#m1").onclick = () => navigate("#/"); $("#m2").onclick = () => navigate("#/admin");
+  } else A.innerHTML = `<div id="v"></div>`;
+}
+async function route(){
+  if(!user) return;
+  stopCam(); shell();
+  const h = location.hash || (isAdmin ? "#/admin" : "#/");
+  try{
+    if(h.startsWith("#/task/")) await loadTask(decodeURIComponent(h.slice(7)));
+    else if(h === "#/admin" && isAdmin) adminView();
+    else await myTasks();
+  }catch(e){
+    view(`<div class="msg err">${esc(e.message)}</div><button id="rb">رجوع للقايمة</button>`);
+    $("#rb").onclick = () => navigate("#/");
+  }
+}
+async function loadTask(id){
+  view(`<div class="card">بحمّل...</div>`);
+  const sn = await getDoc(doc(db,"tasks",id));
+  if(!sn.exists()){ view(`<div class="msg err">اللوكيشن ده مش موجود.</div><button id="rb">رجوع</button>`); $("#rb").onclick = () => navigate("#/"); return; }
+  const t = {id:sn.id, ...sn.data()};
+  if(t.status === "done"){ view(`<div class="msg warn">اللوكيشن ${esc(t.location)} اتجرد قبل كده ومش محتاج جرد تاني.</div><button id="rb">رجوع للقايمة</button>`); $("#rb").onclick = () => navigate("#/"); return; }
+  openTask(t);
+}
+const view = h => { const v = $("#v") || A; v.innerHTML = h; return v; };
+
+/* ---------- العدّاد: قايمة اللوكيشنات ---------- */
+async function myTasks(){
+  view(`<div class="card">بحمّل...</div>`);
+  const em = lc(user.email);
+  const snap = await getDocs(query(collection(db,"tasks"), where("assignedTo","==",em), where("status","==","open")));
+  let done = 0;
+  try{ done = (await getCountFromServer(query(collection(db,"tasks"), where("assignedTo","==",em), where("status","==","done")))).data().count; }catch(e){}
+  const t = snap.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b)=>a.location.localeCompare(b.location));
+  const groups = {};
+  t.forEach(x => { const r = x.round || "-"; const g = groups[r] = groups[r] || {at:"", list:[]}; g.list.push(x); if((x.assignedAt || "") > g.at) g.at = x.assignedAt || ""; });
+  const order = Object.entries(groups).sort((a,b) => b[1].at.localeCompare(a[1].at));
+  const card = x => `<div class="card row"><div><b>${esc(x.location)}</b><br><small>${x.lines.length ? x.lines.length+" سطر" : "لوكيشن فاضي (زيرو)"}${x.lines.some(l => l.counted !== null) ? " - فيه كميات محفوظة" : ""}</small></div><button data-id="${esc(x.id)}">ابدأ</button></div>`;
+  view(`<div class="card row"><div><b>اللوكيشنات المتبقية (${t.length})</b><br><small>خلّصت ${done} لوكيشن</small></div><button class="sec" id="rf">تحديث</button></div>` +
+    (order.map(([r,g]) => `<div class="card"><b>جولة: ${esc(r)}</b> <span class="tag">${g.list.length} لوكيشن</span>${g.at ? `<br><small>اتوزّعت: ${esc(g.at.slice(0,16).replace("T"," "))}</small>` : ""}</div>` + g.list.map(card).join("")).join("") || `<div class="card">مفيش لوكيشنات متبقية عليك.</div>`));
+  $("#rf").onclick = myTasks;
+  document.querySelectorAll("button[data-id]").forEach(b => b.onclick = () => navigate("#/task/" + encodeURIComponent(b.dataset.id)));
+}
+
+/* ---------- العدّاد: جرد لوكيشن ---------- */
+function openTask(t){
+  const key = "draft:" + t.id;
+  const draft = JSON.parse(localStorage.getItem(key) || "null");
+  if(draft && !Array.isArray(draft) && draft.at === (t.assignedAt || "")){ t.lines = draft.lines; }
+  let unlocked = localStorage.getItem("unl:" + t.id) === (t.assignedAt || "1");
+  const save = () => localStorage.setItem(key, JSON.stringify({at:t.assignedAt || "", lines:t.lines}));
+
+  function render(hit){
+    view(`
+    <div class="card"><b>${esc(t.location)}</b> <span class="tag">${unlocked ? "مفتوح" : "مقفول"}</span>
+      ${unlocked ? "" : `<label>اسكان باركود اللوكيشن للتأكيد</label><div class="row"><input id="loc" placeholder="اللوكيشن"><button id="locScan">📷</button></div><button id="locOk" style="margin-top:8px">تأكيد</button><div id="le"></div>`}
+    </div>
+    ${unlocked ? `
+    <div class="card"><label>اسكان الصنف (باركود أو رقم الصنف)</label>
+      <div class="row"><input id="it" placeholder="الصنف"><button id="itScan">📷</button><button id="itOk">بحث</button></div><button class="sec" id="addItem" style="margin-top:8px">＋ إضافة صنف جديد</button><div id="ie"></div></div>
+    <div class="card" id="lines">${t.lines.map((l,i)=>`
+      <div class="line ${hit&&hit.includes(i)?"hit":""}" id="L${i}">
+        <div><b>${esc(l.item)}</b> ${l.source==="added"?'<span class="tag">مضاف</span>':""}<small>${esc(l.desc)}</small><small>باتش: ${esc(l.batch)} ${l.lp?"| LP: "+esc(l.lp):""}</small></div>
+        <input type="number" inputmode="decimal" min="0" step="any" data-i="${i}" value="${l.counted ?? ""}" placeholder="الكمية">
+      </div>`).join("") || "<small>لوكيشن فاضي. لو لقيت صنف، اسكانه وأضفه.</small>"}</div>
+    <div class="row"><button class="ok" id="fin">إنهاء اللوكيشن</button><button class="sec" id="sv">حفظ مؤقت</button><button class="sec" id="back">رجوع</button></div>` : `<button class="sec" id="back">رجوع</button>`}`);
+    $("#back").onclick = async () => { await saveServer(false); navigate("#/"); };
+    if(!unlocked){
+      const check = v => { if(lc(v) === lc(t.location)){ unlocked = true; localStorage.setItem("unl:" + t.id, t.assignedAt || "1"); render(); } else $("#le").innerHTML = `<div class="msg err">ده مش اللوكيشن المطلوب (${esc(v)})</div>`; };
+      $("#locScan").onclick = () => scan(check);
+      $("#locOk").onclick = () => check($("#loc").value);
+      return;
+    }
+    document.querySelectorAll("input[data-i]").forEach(inp => inp.onchange = () => {
+      const v = inp.value; t.lines[+inp.dataset.i].counted = v === "" ? null : Number(v); save();
+    });
+    $("#itScan").onclick = () => scan(handleItem);
+    $("#itOk").onclick = () => handleItem($("#it").value);
+    $("#addItem").onclick = () => {
+      $("#ie").innerHTML = `<div class="card"><label>باركود الصنف الجديد (أو كوده)</label><div class="row"><input id="ab" placeholder="الباركود"><button id="abScan">📷</button><button id="abOk">تم</button></div></div>`;
+      const go = async raw => {
+        raw = norm(raw); if(!raw) return;
+        let item = raw, desc = "";
+        try{ const m = await masterLookup(raw); if(m){ item = m.i; desc = m.d; } }catch(e){}
+        showAdd(item, desc, "");
+      };
+      $("#abScan").onclick = () => scan(go);
+      $("#abOk").onclick = () => go($("#ab").value);
+    };
+    $("#fin").onclick = finish;
+    $("#sv").onclick = () => saveServer(true);
+  }
+
+  function showAdd(item, desc, msg){
+    const base = ["Available","Damaged","Expired"];
+    const sts = base.concat([...new Set(t.lines.map(l => l.status).filter(Boolean))].filter(x => !base.includes(x)));
+    $("#ie").innerHTML = `${msg || ""}
+      <div class="card"><b>${esc(item)}</b><br><small>${esc(desc || "مش موجود في الماستر")}</small>
+      ${desc ? "" : `<label>اسم الصنف (اختياري)</label><input id="nd">`}
+      <label>الباتش</label><input id="nb">
+      <label>الحالة</label><select id="ns">${sts.map(x => `<option>${esc(x)}</option>`).join("")}</select>
+      <label>رقم البالتة (License plate)</label><div class="row"><input id="nl" placeholder="اسكان أو اكتب"><button id="nlScan">📷</button></div>
+      <label>الكمية</label><input id="nq" type="number" inputmode="decimal" min="0" step="any">
+      <button id="add" style="margin-top:8px">إضافة</button></div>`;
+    $("#nlScan").onclick = () => scan(v => { $("#nl").value = v; });
+    $("#add").onclick = () => {
+      const b = norm($("#nb").value), q = $("#nq").value;
+      if(!b || q === ""){ alert("اكتب الباتش والكمية"); return; }
+      const d = desc || (($("#nd") && $("#nd").value) || "");
+      t.lines.push({item, desc:d, batch:b, status:$("#ns").value, lp:norm($("#nl").value), expected:0, counted:Number(q), source:"added"}); save(); render();
+    };
+  }
+  async function handleItem(raw){
+    raw = norm(raw); if(!raw) return;
+    let item = raw, desc = "";
+    try{ const m = await masterLookup(raw); if(m){ item = m.i; desc = m.d; } }catch(e){}
+    const idx = t.lines.map((l,i)=>[l,i]).filter(([l]) => lc(l.item) === lc(item)).map(([,i])=>i);
+    if(idx.length){
+      render(idx);
+      const el = $("#L"+idx[0]); el.scrollIntoView({block:"center"}); el.querySelector("input").focus();
+      $("#ie").innerHTML = (idx.length > 1 ? `<div class="msg warn">الصنف ده على ${idx.length} باتشات. اكتب كمية لكل باتش (اللي مش موجود سيبه، هيتصفّر).</div>` : "") +
+        `<button class="sec" id="more">الباتش مش في القايمة؟ أضفه</button>`;
+      $("#more").onclick = () => showAdd(item, desc, "");
+    } else {
+      showAdd(item, desc, `<div class="msg err">الصنف ده مش على اللوكيشن.</div>`);
+    }
+  }
+
+  const saveServer = async verbose => {
+    if(!t.lines.some(l => l.counted !== null)){ if(verbose) alert("مفيش كميات تتحفظ لسه"); return; }
+    try{
+      await setDoc(doc(db,"tasks",t.id), {round:t.round, location:t.location, assignedTo:t.assignedTo, assignedAt:t.assignedAt || null, status:"open", lines:t.lines});
+      if(verbose) alert("اتحفظ على السيرفر ✔");
+    }catch(e){ if(verbose) alert("فشل الحفظ: " + e.message); }
+  };
+  async function finish(){
+    const pending = t.lines.filter(l => l.counted === null).length;
+    if(!confirm(pending ? `${pending} سطر ما اتعدّش وهيتسجّل صفر. تكمّل؟` : "تأكيد إنهاء اللوكيشن؟")) return;
+    t.lines.forEach(l => { if(l.counted === null) l.counted = 0; });
+    try{
+      await setDoc(doc(db,"tasks",t.id), {round:t.round, location:t.location, assignedTo:t.assignedTo, assignedAt:t.assignedAt || null, status:"done", lines:t.lines, countedBy:lc(user.email), countedAt:new Date().toISOString()});
+      localStorage.removeItem(key); localStorage.removeItem("unl:" + t.id); navigate("#/");
+    }catch(e){ alert("فشل الحفظ: " + e.message + "\nالداتا محفوظة على الموبايل، جرّب تاني."); }
+  }
+  render();
+}
+
+/* ---------- الأدمن ---------- */
+let stock = [];
+function adminView(){
+  view(`
+  <div class="card"><b>1) الماستر</b> <small>(Bar code, Item number, Description)</small>
+    <input type="file" id="fm" accept=".xlsx,.xls,.csv,.tsv,.txt"><button id="bm" style="margin-top:8px">رفع الماستر</button><div id="rm"></div></div>
+  <div class="card"><b>2) الستوك</b> <small>(Item number, Product name, Batch number, Location, Inventory status, License plate, Physical inventory)</small>
+    <input type="file" id="fs" accept=".xlsx,.xls,.csv,.tsv,.txt"><div id="rs"></div></div>
+  <div class="card"><b>3) توزيع لوكيشنات على عدّاد واحد</b>
+    <label>اسم الجولة (Round) — بيستخدم لكل التوزيعات والنتايج</label><input id="rd" value="${new Date().toISOString().slice(0,10)}">
+    <label>إيميل العدّاد</label><input id="em" type="email">
+    <label>اللوكيشنات (واحد في السطر. ممكن بادئة بنجمة زي 01-A-*)</label><textarea id="lo" rows="5"></textarea>
+    <button id="as" style="margin-top:8px">وزّع</button><div id="ra"></div></div>
+  <div class="card"><b>3ب) توزيع جماعي على أكتر من عدّاد</b>
+    <label>الصق من الشيت عمودين: الإيميل ثم اللوكيشن (سطر لكل لوكيشن)</label><textarea id="bulk" rows="6" placeholder="ahmed@gmail.com&#9;01-A-05-A1"></textarea>
+    <label>أو ارفع ملف Excel/CSV فيه عمودين اسمهم Email و Location</label><input type="file" id="fb" accept=".xlsx,.xls,.csv,.tsv,.txt">
+    <div class="row" style="margin-top:8px"><button id="asb">وزّع الكل</button><button class="sec" id="tpl">تحميل شيت التوزيع</button></div><div id="rab"></div></div>
+  <div class="card"><b>3ج) تقسيم تلقائي على العدّادين</b>
+    <label>إيميلات العدّادين (واحد في السطر)</label><textarea id="ae" rows="4"></textarea>
+    <label>اللوكيشنات (اختياري: سيبها فاضية لكل لوكيشنات الستوك، أو بادئات زي 01-A-*)</label><textarea id="al" rows="3"></textarea>
+    <button id="aa" style="margin-top:8px">قسّم ووزّع بالتساوي</button><div id="raa"></div></div>
+  <div class="card"><b>الجولات</b> <button class="sec" id="lr" style="float:left;padding:4px 10px">تحديث</button><div id="rl"></div></div>
+  <div class="card"><b>4) المتابعة والنتايج</b>
+    <label>الجولة (سيبها فاضية في التصدير لسحب كل الجولات مرة واحدة)</label><input id="rd2" value="${new Date().toISOString().slice(0,10)}">
+    <label>إيميل أو جزء منه (اختياري، للفلترة وعرض المتبقي)</label><input id="fe">
+    <div class="row" style="margin-top:8px"><button id="pg">التقدم</button><button class="sec" id="rem">المتبقي</button><button class="bad" id="cn">إلغاء المتبقي</button></div>
+    <div class="row" style="margin-top:8px"><button class="bad" id="dr">مسح الجولة دي</button><button class="bad" id="da">مسح كل التجارب</button></div>
+    <label style="margin-top:12px"><input type="checkbox" id="df" style="width:auto"> الفروقات بس (Quantity مش صفر)</label>
+    <div class="row" style="margin-top:8px"><button class="ok" id="ex2">تصدير Excel</button><button class="sec" id="ex">CSV</button></div><div id="rp"></div></div>
+  <div class="card"><b>الأدمنز</b><div id="adl"></div>
+    <label>إضافة أدمن (إيميل)</label><div class="row"><input id="nadm" type="email" placeholder="name@talabat.com"><button id="addadm">إضافة</button></div><div id="adm"></div></div>`);
+
+  ["rd","em","lo","bulk","rd2","fe","ae","al"].forEach(id => {
+    const el = $("#"+id), v = localStorage.getItem("f:"+id);
+    if(v !== null) el.value = v;
+    el.addEventListener("input", () => localStorage.setItem("f:"+id, el.value));
+  });
+  const showStock = (note) => { $("#rs").innerHTML = `<div class="msg good">${stock.length} سطر، ${new Set(stock.map(x=>x.loc)).size} لوكيشن ${note}</div>`; };
+  if(stock.length) showStock("(متحمّل)");
+  else idbGet("stock").then(v => { if(v && v.length){ stock = v; showStock("(محفوظ من آخر مرة رفعت فيها)"); } }).catch(() => {});
+
+  $("#fs").onchange = async e => {
+    const out = $("#rs"); out.innerHTML = `<div class="msg warn">بقرا الملف...</div>`;
+    try{
+      const rows = await parseFile(e.target.files[0]);
+      const have = rows.length ? Object.keys(rows[0]) : [];
+      const missing = ["item number","location","batch number","physical inventory"].filter(h => !have.includes(h));
+      stock = rows.map(r => ({item:r["item number"], desc:r["product name"], batch:r["batch number"], loc:r["location"], status:r["inventory status"], lp:r["license plate"], qty:Number(String(r["physical inventory"]).replace(/,/g,"")) || 0})).filter(r => r.loc && r.item);
+      idbSet("stock", stock).catch(() => {});
+      out.innerHTML = `<div class="msg good">${stock.length} سطر، ${new Set(stock.map(s=>s.loc)).size} لوكيشن (الصفوف المقروءة من الملف: ${rows.length})</div>` +
+        (missing.length ? `<div class="msg err">أعمدة ناقصة: ${esc(missing.join(", "))}<br>الأعمدة اللي لقيتها: ${esc(have.join(", "))}</div>` : "");
+    }catch(err){ out.innerHTML = `<div class="msg err">${esc(err.message)}</div>`; }
+  };
+  $("#bm").onclick = async () => {
+    const out = $("#rm"), f = $("#fm").files[0];
+    if(!f){ out.innerHTML = `<div class="msg err">اختار ملف الماستر الأول</div>`; return; }
+    out.innerHTML = `<div class="msg warn">بقرا الملف...</div>`;
+    try{
+      const all = await parseFile(f);
+      const have = all.length ? Object.keys(all[0]) : [];
+      const rows = all.filter(r => r["bar code"] && r["item number"]);
+      if(!rows.length){ out.innerHTML = `<div class="msg err">مفيش صفوف فيها Bar code و Item number.<br>الأعمدة اللي لقيتها: ${esc(have.join(", "))}</div>`; return; }
+      const chunks = {};
+      rows.forEach(r => { const id = ck(r["bar code"]); (chunks[id] = chunks[id] || []).push({b:r["bar code"], i:r["item number"], d:r["description"] || ""}); });
+      const ids = Object.keys(chunks);
+      const wb = writeBatch(db);
+      ids.forEach(id => wb.set(doc(db,"masterc",id), {d:chunks[id]}));
+      await wb.commit();
+      out.innerHTML = `<div class="msg good">اترفع ${rows.length} باركود (في ${ids.length} مستند)</div>`;
+    }catch(err){ out.innerHTML = `<div class="msg err">فشل الرفع: ${esc(err.message)}</div>`; }
+  };
+  const getByLoc = () => { const m = new Map(); stock.forEach(x => { if(!m.has(x.loc)) m.set(x.loc, []); m.get(x.loc).push(x); }); return m; };
+  const sumId = round => "summary_" + round.replace(/[\/\s]/g, "_");
+  const expand = (req, byLoc) => { const locs = new Set(); req.forEach(r => { if(r.endsWith("*")){ const p = lc(r.slice(0,-1)); [...byLoc.keys()].filter(k => lc(k).startsWith(p)).forEach(k => locs.add(k)); } else locs.add(r); }); return [...locs]; };
+  const writeTasks = async (round, em, list, byLoc) => {
+    for(let i=0;i<list.length;i+=450){
+      const b = writeBatch(db);
+      list.slice(i,i+450).forEach(loc => {
+        const lines = (byLoc.get(loc) || []).map(x => ({item:x.item, desc:x.desc, batch:x.batch, status:x.status, lp:x.lp, expected:x.qty, counted:null, source:"stock"}));
+        b.set(doc(db,"tasks",taskId(round,loc)), {round, location:loc, assignedTo:em, assignedAt:new Date().toISOString(), status:"open", lines});
+      });
+      await b.commit();
+    }
+    await setDoc(doc(db,"tasks",sumId(round)), {kind:"summary", r:round, assignees:arrayUnion(em)}, {merge:true});
+  };
+  const NOSTOCK = "الستوك مش متحمّل، فكل اللوكيشنات هتتعمل فاضية (زيرو). تكمّل؟";
+
+  $("#as").onclick = async () => {
+    const out = $("#ra"), round = norm($("#rd").value), em = lc($("#em").value);
+    const req = $("#lo").value.split("\n").map(norm).filter(Boolean);
+    if(!round || !em.includes("@") || !req.length) return alert("كمّل الجولة والإيميل (مظبوط) واللوكيشنات");
+    if(!stock.length && !confirm(NOSTOCK)) return;
+    const byLoc = getByLoc(), list = expand(req, byLoc);
+    if(!confirm(`هيتعمل ${list.length} لوكيشن للعدّاد ${em}. تكمّل؟`)) return;
+    out.innerHTML = `<div class="msg warn">بوزّع...</div>`;
+    try{
+      await writeTasks(round, em, list, byLoc);
+      const empty = list.filter(l => !byLoc.has(l)).length;
+      out.innerHTML = `<div class="msg good">اتوزّع ${list.length} لوكيشن (${empty} منهم فاضي/زيرو).</div>`;
+    }catch(err){ out.innerHTML = `<div class="msg err">فشل التوزيع: ${esc(err.message)}</div>`; }
+  };
+
+  const parsePairs = text => text.split(/\r?\n/).map(norm).filter(Boolean).map(line => {
+    let p = line.split(/\t|,|;/).map(norm).filter(Boolean);
+    if(p.length < 2) p = line.split(/\s+/).filter(Boolean);
+    const em = p.find(x => x.includes("@")), loc = p.filter(x => x !== em).join(" ");
+    return em && loc ? {em:lc(em), loc} : null;
+  }).filter(Boolean);
+  $("#asb").onclick = async () => {
+    const out = $("#rab"), round = norm($("#rd").value);
+    try{
+      let pairs = parsePairs($("#bulk").value), skipped = 0;
+      const f = $("#fb").files[0];
+      if(f){
+        const rows = await parseFile(f), have = rows.length ? Object.keys(rows[0]) : [];
+        if(!have.includes("email") || !have.includes("location")){ out.innerHTML = `<div class="msg err">الملف لازم فيه عمودين اسمهم Email و Location.<br>الأعمدة اللي لقيتها: ${esc(have.join(", "))}</div>`; return; }
+        const valid = rows.map(r => ({em:lc(r["email"]), loc:norm(r["location"])})).filter(x => x.em.includes("@") && x.loc); skipped = rows.length - valid.length; pairs = pairs.concat(valid);
+      }
+      if(!round || !pairs.length){ out.innerHTML = `<div class="msg err">مفيش أزواج (إيميل + لوكيشن) صالحة. اتأكد إن كل سطر فيه إيميل ولوكيشن.</div>`; return; }
+      if(!stock.length && !confirm(NOSTOCK)) return;
+      const byLoc = getByLoc(), seen = new Map(), per = new Map(); let dup = 0;
+      pairs.forEach(({em, loc}) => expand([loc], byLoc).forEach(l => {
+        if(seen.has(l)){ if(seen.get(l) !== em) dup++; return; }
+        seen.set(l, em); if(!per.has(em)) per.set(em, []); per.get(em).push(l);
+      }));
+      if(!confirm(`هيتوزّع ${seen.size} لوكيشن على ${per.size} عدّاد. تكمّل؟`)) return;
+      for(const [em, list] of per){ out.innerHTML = `<div class="msg warn">بوزّع على ${esc(em)}...</div>`; await writeTasks(round, em, list, byLoc); }
+      const empty = [...seen.keys()].filter(l => !byLoc.has(l)).length;
+      out.innerHTML = `<div class="msg good">اتوزّع ${seen.size} لوكيشن على ${per.size} عدّاد (${empty} منهم فاضي/زيرو).</div>` +
+        (dup ? `<div class="msg warn">${dup} لوكيشن كان مكرر على أكتر من عدّاد، واتاخد لأول واحد بس.</div>` : "") +
+        (skipped ? `<div class="msg warn">${skipped} صف اتخطّى لأن الإيميل فاضي أو مش مظبوط.</div>` : "") +
+        `<table><tr><th>العدّاد</th><th>اللوكيشنات</th></tr>${[...per].map(([e,l]) => `<tr><td>${esc(e)}</td><td>${l.length}</td></tr>`).join("")}</table>`;
+    }catch(err){ out.innerHTML = `<div class="msg err">فشل التوزيع: ${esc(err.message)}</div>`; }
+  };
+
+  const fetchRound = async () => { const r = norm($("#rd2").value); const q = r ? query(collection(db,"tasks"), where("round","==",r)) : query(collection(db,"tasks"), where("status","==","done")); return (await getDocs(q)).docs.map(d => d.data()).filter(x => x.lines); };
+  const cnt = async (round, em, st) => (await getCountFromServer(query(collection(db,"tasks"), where("round","==",round), where("assignedTo","==",em), where("status","==",st)))).data().count;
+  $("#pg").onclick = async () => {
+    const out = $("#rp"), round = norm($("#rd2").value), only = lc($("#fe").value);
+    if(!round){ out.innerHTML = `<div class="msg warn">اختار جولة من قايمة الجولات (أو اكتب اسمها). التصدير بس هو اللي بيقبل جولة فاضية.</div>`; return; }
+    out.innerHTML = `<div class="msg warn">بحسب...</div>`;
+    try{
+      const sm = await getDoc(doc(db,"tasks",sumId(round)));
+      let list = sm.exists() ? (sm.data().assignees || []) : [];
+      if(only) list = list.filter(x => x.includes(only));
+      if(!list.length){ out.innerHTML = `<div class="msg warn">مفيش عدّادين متسجلين للجولة دي. (الجولات اللي اتوزّعت قبل التحديث ممكن ما يظهرش ليها ملخص، وزّعها تاني.)</div>`; return; }
+      const res = await Promise.all(list.sort().map(async em => ({em, done:await cnt(round,em,"done"), open:await cnt(round,em,"open")})));
+      const D = res.reduce((a,x) => a + x.done, 0), O = res.reduce((a,x) => a + x.open, 0), pc = (d,o) => (d+o) ? Math.round(100*d/(d+o)) + "%" : "-";
+      out.innerHTML = `<table><tr><th>العدّاد</th><th>خلّص</th><th>متبقي</th><th>%</th></tr>` +
+        res.map(x => `<tr><td>${esc(x.em)}</td><td>${x.done}</td><td>${x.open}</td><td>${pc(x.done,x.open)}</td></tr>`).join("") +
+        `<tr><th>الإجمالي</th><th>${D}</th><th>${O}</th><th>${pc(D,O)}</th></tr></table>`;
+    }catch(err){ out.innerHTML = `<div class="msg err">${esc(err.message)}</div>`; }
+  };
+  $("#rem").onclick = async () => {
+    const out = $("#rp"), round = norm($("#rd2").value), em = lc($("#fe").value);
+    if(!em.includes("@")){ out.innerHTML = `<div class="msg warn">اكتب إيميل العدّاد كامل في الخانة اللي فوق، وبعدين دوس المتبقي.</div>`; return; }
+    out.innerHTML = `<div class="msg warn">بجيب المتبقي...</div>`;
+    try{
+      const snap = await getDocs(query(collection(db,"tasks"), where("round","==",round), where("assignedTo","==",em), where("status","==","open"), limit(500)));
+      const locs = snap.docs.map(d => d.data().location).sort();
+      out.innerHTML = `<div class="msg ${locs.length ? "warn" : "good"}">${locs.length ? "المتبقي على " + esc(em) + ": " + locs.length + (locs.length === 500 ? " (أول 500)" : "") : "خلّص كل لوكيشناته"}</div>` +
+        (locs.length ? `<div style="max-height:260px;overflow:auto"><table>${locs.map(l => `<tr><td>${esc(l)}</td></tr>`).join("")}</table></div>` : "");
+    }catch(err){ out.innerHTML = `<div class="msg err">${esc(err.message)}</div>`; }
+  };
+  const buildExport = async () => {
+    const t = (await fetchRound()).filter(x => x.status === "done").sort((p,q) => p.location.localeCompare(q.location));
+    const diffOnly = $("#df").checked;
+    const H = ["Item number","Product name","Batch number","Location","Inventory status","License plate","On-hand","Counted","Quantity","Source","Counted by","Round"];
+    const H2 = ["Item number","Product name","Batch number","Location","Inventory status","License plate","Counted","Counted by","Round","Batch in stock file?","Batch created in D365?","Posted?"];
+    const known = new Set(stock.map(x => lc(x.item) + "|" + lc(x.batch)));
+    const out = [H], jr = [H], ad = [H2];
+    t.forEach(x => x.lines.forEach(l => {
+      const q = l.counted - l.expected;
+      if(diffOnly && q === 0) return;
+      const row = [l.item, l.desc, l.batch, x.location, l.status, l.lp, l.expected, l.counted, q, l.source === "added" ? "Added" : "Stock", x.countedBy, x.round];
+      out.push(row);
+      if(l.source === "added") ad.push([l.item, l.desc, l.batch, x.location, l.status, l.lp, l.counted, x.countedBy, x.round, stock.length ? (known.has(lc(l.item) + "|" + lc(l.batch)) ? "Yes" : "No") : "?", "", ""]);
+      else jr.push(row);
+    }));
+    return {t, out, jr, ad};
+  };
+  $("#ex").onclick = async () => {
+    const {t, out} = await buildExport();
+    download("cycle_count_" + (norm($("#rd2").value) || "all") + ".csv", csvOut(out));
+    $("#rp").innerHTML = `<div class="msg good">${t.length} لوكيشن، ${out.length - 1} سطر</div>`;
+  };
+  $("#ex2").onclick = async () => {
+    if(typeof XLSX === "undefined"){ $("#rp").innerHTML = `<div class="msg err">مكتبة الإكسيل ما اتحمّلتش. استخدم CSV.</div>`; return; }
+    const {t, jr, ad} = await buildExport();
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(jr), "Journal");
+    if(ad.length > 1) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(ad), "Added - need setup");
+    XLSX.writeFile(wb, "cycle_count_" + (norm($("#rd2").value) || "all") + ".xlsx");
+    $("#rp").innerHTML = `<div class="msg good">${t.length} لوكيشن. شيت Journal: ${jr.length - 1} سطر (أصناف الستوك).${ad.length > 1 ? `<br>شيت "Added - need setup": ${ad.length - 1} سطر مضاف محتاج باتش/صنف يتجهّز في D365 قبل الجورنال.` : ""}</div>`;
+  };
+  const loadRounds = async () => {
+    const out = $("#rl"); out.innerHTML = `<div class="msg warn">بحمّل...</div>`;
+    try{
+      const snap = await getDocs(query(collection(db,"tasks"), where("kind","==","summary")));
+      const rs = snap.docs.map(d => d.data());
+      if(!rs.length){ out.innerHTML = `<div class="msg warn">مفيش جولات متسجلة لسه. (الجولات اللي اتوزّعت قبل التحديث ما بتظهرش هنا، بس تقدر تسحبها بكتابة اسمها أو بترك الجولة فاضية في التصدير.)</div>`; return; }
+      const rows = await Promise.all(rs.map(async x => {
+        const c = st => getCountFromServer(query(collection(db,"tasks"), where("round","==",x.r), where("status","==",st))).then(r => r.data().count);
+        return {r:x.r, n:(x.assignees || []).length, done:await c("done"), open:await c("open")};
+      }));
+      rows.sort((a,b) => b.r.localeCompare(a.r));
+      out.innerHTML = `<table><tr><th>الجولة</th><th>عدّادين</th><th>خلّص</th><th>متبقي</th><th></th></tr>${rows.map(x => `<tr><td>${esc(x.r)}</td><td>${x.n}</td><td>${x.done}</td><td>${x.open}</td><td><button class="sec" style="padding:2px 8px" data-r="${esc(x.r)}">اختار</button></td></tr>`).join("")}</table>`;
+      out.querySelectorAll("button[data-r]").forEach(b => b.onclick = () => {
+        $("#rd2").value = b.dataset.r; localStorage.setItem("f:rd2", b.dataset.r); $("#pg").click();
+      });
+    }catch(err){ out.innerHTML = `<div class="msg err">${esc(err.message)}</div>`; }
+  };
+  $("#lr").onclick = loadRounds;
+  $("#cn").onclick = async () => {
+    const out = $("#rp"), round = norm($("#rd2").value), em = lc($("#fe").value);
+    if(!round){ alert("اختار الجولة الأول"); return; }
+    if(!confirm(`هتلغي كل اللوكيشنات اللي لسه ما اتجردتش في الجولة ${round}${em.includes("@") ? " للعدّاد " + em : ""}. هتختفي من عند العدّادين، والداتا اللي اتجردت ما بتتأثرش. تكمّل؟`)) return;
+    try{
+      let n = 0;
+      for(;;){
+        const cs = [where("round","==",round), where("status","==","open")];
+        if(em.includes("@")) cs.push(where("assignedTo","==",em));
+        const snap = await getDocs(query(collection(db,"tasks"), ...cs, limit(450)));
+        if(snap.empty) break;
+        const b = writeBatch(db); snap.docs.forEach(d => b.update(d.ref, {status:"cancelled"})); await b.commit();
+        n += snap.size; out.innerHTML = `<div class="msg warn">اتلغى ${n}...</div>`;
+      }
+      out.innerHTML = `<div class="msg good">اتلغى ${n} لوكيشن متبقي.</div>`;
+      loadRounds();
+    }catch(err){ out.innerHTML = `<div class="msg err">${esc(err.message)}</div>`; }
+  };
+  const wipe = async (qFn, out) => {
+    let n = 0;
+    for(;;){
+      const snap = await getDocs(qFn());
+      if(snap.empty) break;
+      const b = writeBatch(db); snap.docs.forEach(d => b.delete(d.ref)); await b.commit();
+      n += snap.size; out.innerHTML = `<div class="msg warn">اتمسح ${n}...</div>`;
+    }
+    return n;
+  };
+  $("#dr").onclick = async () => {
+    const out = $("#rp"), round = norm($("#rd2").value);
+    if(!round){ alert("اكتب أو اختار اسم الجولة الأول"); return; }
+    if(prompt(`هتمسح الجولة "${round}" بالكامل (المتجرد والمتبقي). اكتب: مسح`) !== "مسح") return;
+    try{
+      const n = await wipe(() => query(collection(db,"tasks"), where("round","==",round), limit(450)), out);
+      const b = writeBatch(db); b.delete(doc(db,"tasks",sumId(round))); await b.commit();
+      out.innerHTML = `<div class="msg good">اتمسحت الجولة ${esc(round)} (${n} لوكيشن).</div>`; loadRounds();
+    }catch(err){ out.innerHTML = `<div class="msg err">${esc(err.message)}</div>`; }
+  };
+  $("#da").onclick = async () => {
+    const out = $("#rp");
+    if(prompt('هتمسح كل الجولات وكل الجرد المتسجل (الماستر مش هيتمسح). اكتب: مسح') !== "مسح") return;
+    try{
+      const n = await wipe(() => query(collection(db,"tasks"), limit(450)), out);
+      out.innerHTML = `<div class="msg good">اتمسح كل حاجة (${n} مستند). ابدأ من جديد.</div>`; loadRounds();
+    }catch(err){ out.innerHTML = `<div class="msg err">${esc(err.message)}</div>`; }
+  };
+  $("#tpl").onclick = () => {
+    if(!stock.length){ $("#rab").innerHTML = `<div class="msg err">ارفع الستوك الأول (قسم 2).</div>`; return; }
+    if(typeof XLSX === "undefined"){ $("#rab").innerHTML = `<div class="msg err">مكتبة الإكسيل ما اتحمّلتش.</div>`; return; }
+    const byLoc = getByLoc();
+    const rows = [["Location","Lines","Email"]].concat([...byLoc.keys()].sort((a,b) => a.localeCompare(b,undefined,{numeric:true})).map(l => [l, byLoc.get(l).length, ""]));
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), "Distribution");
+    XLSX.writeFile(wb, "distribution_template.xlsx");
+    $("#rab").innerHTML = `<div class="msg good">نزل الشيت: ${rows.length - 1} لوكيشن. اكتب الإيميل قدام كل لوكيشن (أو سيبه فاضي لو مش هتوزعه) وارفعه من خانة الملف فوق.</div>`;
+  };
+  $("#aa").onclick = async () => {
+    const out = $("#raa"), round = norm($("#rd").value);
+    const ems = [...new Set($("#ae").value.split(/[\n,;\s]+/).map(lc).filter(x => x.includes("@")))];
+    if(!round || !ems.length){ out.innerHTML = `<div class="msg err">اكتب الجولة (فوق) وإيميل واحد على الأقل.</div>`; return; }
+    if(!stock.length){ out.innerHTML = `<div class="msg err">ارفع الستوك الأول (قسم 2).</div>`; return; }
+    const byLoc = getByLoc(), req = $("#al").value.split("\n").map(norm).filter(Boolean);
+    const list = (req.length ? expand(req, byLoc) : [...byLoc.keys()]).sort((a,b) => a.localeCompare(b,undefined,{numeric:true}));
+    if(!list.length){ out.innerHTML = `<div class="msg err">مفيش لوكيشنات تتوزع.</div>`; return; }
+    const base = Math.floor(list.length / ems.length), rem = list.length % ems.length, plan = []; let i = 0;
+    ems.forEach((em,k) => { const n = base + (k < rem ? 1 : 0); plan.push([em, list.slice(i, i+n)]); i += n; });
+    if(!confirm(`هيتقسّم ${list.length} لوكيشن على ${ems.length} عدّاد (حوالي ${base} لكل واحد). تكمّل؟`)) return;
+    try{
+      for(const [em,l] of plan){ if(!l.length) continue; out.innerHTML = `<div class="msg warn">بوزّع على ${esc(em)}...</div>`; await writeTasks(round, em, l, byLoc); }
+      out.innerHTML = `<div class="msg good">اتوزّع ${list.length} لوكيشن.</div><table><tr><th>العدّاد</th><th>اللوكيشنات</th><th>من</th><th>إلى</th></tr>${plan.map(([e,l]) => `<tr><td>${esc(e)}</td><td>${l.length}</td><td>${esc(l[0] || "-")}</td><td>${esc(l[l.length-1] || "-")}</td></tr>`).join("")}</table>`;
+    }catch(err){ out.innerHTML = `<div class="msg err">فشل التوزيع: ${esc(err.message)}</div>`; }
+  };
+  const loadAdmins = async () => {
+    const out = $("#adl");
+    try{
+      const sn = await getDoc(doc(db,"config","admins"));
+      const list = sn.exists() ? (sn.data().emails || []) : [];
+      out.innerHTML = list.length ? `<table>${list.map(e => `<tr><td>${esc(e)}</td><td><button class="sec" style="padding:2px 8px" data-e="${esc(e)}">شيل</button></td></tr>`).join("")}</table>` : `<small>مفيش أدمنز إضافيين لسه. (الأدمن الأساسي ثابت ومش بيظهر هنا.)</small>`;
+      out.querySelectorAll("button[data-e]").forEach(b => b.onclick = async () => {
+        if(!confirm("تشيل " + b.dataset.e + " من الأدمنز؟")) return;
+        try{ await setDoc(doc(db,"config","admins"), {emails:arrayRemove(b.dataset.e)}, {merge:true}); loadAdmins(); }catch(err){ $("#adm").innerHTML = `<div class="msg err">${esc(err.message)}</div>`; }
+      });
+    }catch(err){ out.innerHTML = `<div class="msg err">${esc(err.message)}</div>`; }
+  };
+  $("#addadm").onclick = async () => {
+    const e = lc($("#nadm").value);
+    if(!e.includes("@")){ alert("اكتب إيميل صحيح"); return; }
+    try{
+      await setDoc(doc(db,"config","admins"), {emails:arrayUnion(e)}, {merge:true});
+      $("#nadm").value = ""; $("#adm").innerHTML = `<div class="msg good">اتضاف ${esc(e)} أدمن. يدخل بالإيميل ده ويلاقي شاشة الأدمن.</div>`; loadAdmins();
+    }catch(err){ $("#adm").innerHTML = `<div class="msg err">${esc(err.message)}</div>`; }
+  };
+  loadAdmins();
+  loadRounds();
+  if(norm($("#rd2").value)) $("#pg").click();
+}
+</script>
+</body>
+</html>
