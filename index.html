@@ -1,46 +1,161 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FF5900">
 <title>Cycle Count</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f4f5f7;--card:#fff;--tx:#1b1f24;--mut:#6b7280;--pri:#c65d00;--ok:#15803d;--bad:#b91c1c;--bd:#d9dce1}
-@media (prefers-color-scheme:dark){:root{--bg:#14161a;--card:#1f2228;--tx:#eceef1;--mut:#9aa1ab;--bd:#343841}}
-*{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--tx);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-header{background:var(--pri);color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center}
-header b{font-size:18px}
-main{padding:12px;max-width:760px;margin:0 auto}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px;margin-bottom:10px}
-button{font:inherit;border:0;border-radius:8px;padding:10px 14px;background:var(--pri);color:#fff;cursor:pointer}
-button.sec{background:transparent;color:var(--pri);border:1px solid var(--pri)}
-button.ok{background:var(--ok)} button.bad{background:var(--bad)}
-button:disabled{opacity:.5}
-input,textarea,select{font:inherit;width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx)}
-label{display:block;margin:8px 0 4px;color:var(--mut);font-size:13px}
-.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.row>button{flex:0 0 auto}
-.line{display:grid;grid-template-columns:1fr 90px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--bd)}
-.line.hit{background:rgba(198,93,0,.15)}
-.line small{color:var(--mut);display:block}
-.msg{padding:10px;border-radius:8px;margin:8px 0}
-.msg.err{background:rgba(185,28,28,.15);color:var(--bad)}.msg.good{background:rgba(21,128,61,.15);color:var(--ok)}.msg.warn{background:rgba(198,93,0,.15)}
-.tag{display:inline-block;font-size:11px;padding:2px 6px;border-radius:6px;background:var(--bd)}
-#cam{position:fixed;inset:0;background:#000;z-index:9;display:none;flex-direction:column}
-#cam div#reader{flex:1}
-#camBar{padding:12px;background:#111;color:#fff}
-#camTxt{margin-bottom:10px;text-align:center;font-size:20px;min-height:28px;direction:ltr;unicode-bidi:plaintext;word-break:break-all}
-#camBar button{padding:14px;font-size:18px}
-table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px;border-bottom:1px solid var(--bd);text-align:start}
-.hidden{display:none}
-input,textarea{direction:ltr;text-align:left}
-b,td,th,small,.tag{unicode-bidi:plaintext}
+:root{
+  --bg:#F4EDE3; --surface:#FFFBF5; --field:#FFFFFF; --ink:#411517; --muted:#7B5C58; --line:#E3D6C5;
+  --pri:#FF5900; --on-pri:#411517; --soft:#FFE3D2; --soft-ink:#8A3000; --lime:#CFFF00; --on-lime:#411517;
+  color-scheme:light; box-sizing:border-box;
+}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Poppins","Cairo",system-ui,sans-serif;font-size:16px;line-height:1.5;-webkit-tap-highlight-color:transparent;padding-bottom:env(safe-area-inset-bottom,0px)}
+html[lang="ar"] body{font-family:"Cairo","Poppins",system-ui,sans-serif;line-height:1.75}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.hidden,[hidden]{display:none!important}
+.code{direction:ltr;unicode-bidi:isolate;display:inline-block}
+
+/* header */
+.appbar{background:var(--pri);color:var(--on-pri);padding-top:env(safe-area-inset-top,0px)}
+.appbar .in{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:10px 16px}
+.logo{height:34px;width:auto;transform:rotate(4.7deg);display:block;flex:none}
+.appbar .ttl{font-weight:800;font-size:19px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.appbar .user{direction:ltr;unicode-bidi:plaintext;font-weight:600;font-size:14px;max-width:30vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:560px){.appbar .user{display:none}}
+.lang{display:inline-flex;border:2px solid var(--on-pri);border-radius:999px;overflow:hidden;flex:none}
+.lang button{border:0;background:transparent;padding:4px 11px;font-weight:700;font-size:13px;cursor:pointer;min-height:34px}
+.lang button[aria-pressed="true"]{background:var(--on-pri);color:var(--bg)}
+.out{border:2px solid var(--on-pri);background:transparent;border-radius:999px;padding:4px 14px;font-weight:700;font-size:14px;cursor:pointer;min-height:38px;flex:none}
+main{max-width:760px;margin:0 auto;padding:16px;display:grid;gap:14px;align-content:start}
+#v{display:grid;gap:14px;align-content:start}
+#v.fade,#ab.fade{animation:in .18s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* basics */
+.card{background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:16px}
+h1,h2{margin:0;line-height:1.3}
+h1{font-size:22px;font-weight:800}
+h2{font-size:17px;font-weight:700}
+.sub{color:var(--muted);font-size:14px}
+label{display:block;margin:14px 0 6px;font-size:14px;font-weight:600}
+.field,input:not([type]),input[type=text],input[type=email],input[type=password],input[type=number],textarea,select{width:100%;min-height:50px;padding:10px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--field);color:var(--ink);transition:border-color .15s}
+.field:focus,input:focus,textarea:focus,select:focus{border-color:var(--pri);outline:none}
+textarea{resize:vertical;min-height:96px}
+input,textarea{direction:ltr;text-align:start;unicode-bidi:plaintext}
+html[dir="rtl"] input,html[dir="rtl"] textarea{text-align:right}
+.row{display:flex;gap:8px;align-items:center}
+.row>input,.row>.field{flex:1;min-width:0;width:auto}
+.wrapx{flex-wrap:wrap}
+.btn{min-height:50px;padding:10px 22px;border-radius:14px;border:2px solid transparent;font-weight:700;cursor:pointer;background:transparent;transition:transform .1s,background .15s;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.pri{background:var(--pri);color:var(--on-pri)}
+.btn.sec{border-color:var(--ink);color:var(--ink)}
+.btn.danger{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.btn.icon{padding:0;width:50px;flex:none}
+.btn.block{width:100%;margin-top:16px}
+.btn.sm{min-height:42px;padding:6px 16px;font-size:15px}
+.link{border:0;background:none;color:var(--ink);font-weight:700;cursor:pointer;padding:8px 0;display:inline-flex;gap:6px;align-items:center;min-height:44px}
+.chip{display:inline-block;padding:1px 10px;border-radius:999px;font-size:12.5px;font-weight:700;background:var(--line);vertical-align:middle}
+.chip.lime{background:var(--lime);color:var(--on-lime)}
+.chip.soft{background:var(--soft);color:var(--soft-ink)}
+.msg{padding:12px 14px;border-radius:12px;margin-top:14px;font-size:15px;font-weight:600;white-space:pre-line}
+.msg.good{background:var(--lime);color:var(--on-lime)}
+.msg.warn{background:var(--soft);color:var(--soft-ink)}
+.msg.err{background:var(--ink);color:var(--bg)}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--pri);border-radius:99px;transition:width .25s}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14.5px;margin-top:10px}
+th,td{padding:10px 8px;text-align:start;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-weight:600}
+.sp{height:10px}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;padding:3px;background:var(--surface);gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;border-radius:999px;padding:6px 14px;font-weight:600;font-size:14px;color:var(--muted);cursor:pointer;min-height:38px}
+.seg button[aria-pressed="true"]{background:var(--pri);color:var(--on-pri)}
+
+/* counting */
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat b{display:block;font-size:40px;line-height:1.1;font-weight:800}
+.stat span{color:var(--muted);font-size:14px;font-weight:600}
+.loc{width:100%;display:flex;align-items:center;gap:12px;text-align:start;background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:16px;cursor:pointer;transition:transform .1s,border-color .15s}
+.loc:hover{border-color:var(--pri)}
+.loc:active{transform:scale(.99)}
+.loc .info{flex:1;min-width:0}
+.loc .big{font-size:21px;font-weight:700}
+.loc .go{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:var(--pri);color:var(--on-pri)}
+html[dir="rtl"] .go svg{transform:scaleX(-1)}
+.rd{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px}
+.hero{text-align:center;padding:26px 16px}
+.hero .big{font-size:30px;font-weight:800;margin:6px 0}
+.hero p{margin:0 auto 6px;max-width:30ch;color:var(--muted)}
+.line{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:14px 10px;margin-inline:-10px;border-bottom:1px solid var(--line);border-radius:12px;transition:background .3s}
+.line:last-child{border-bottom:0}
+.line.hit{background:var(--soft)}
+.lh{display:flex;gap:12px;align-items:center;flex:1 1 230px;min-width:0}
+.lh .li{flex:1 1 0;min-width:0}
+.line b{font-size:17px}
+.line small{display:block;color:var(--muted);font-size:13.5px;overflow-wrap:anywhere}
+.stepq{display:flex;gap:6px;align-items:center}
+.stepq button{width:46px;height:46px;border-radius:14px;border:2px solid var(--ink);background:transparent;font-size:24px;font-weight:700;line-height:1;cursor:pointer;display:grid;place-items:center;transition:transform .1s}
+.stepq button:active{transform:scale(.92)}
+.stepq input,html[dir="rtl"] .stepq input{width:76px;min-height:50px;text-align:center;direction:ltr;font-weight:700;font-size:18px;padding:6px}
+.dock{position:sticky;bottom:0;z-index:5;margin-inline:-16px;margin-bottom:-16px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1.5px solid var(--line);display:flex;gap:10px}
+.dock .btn{flex:1}
+.dock .btn.pri{flex:2}
+.thumb{position:relative;width:68px;height:68px;flex:none;padding:0;border:1.5px solid var(--line);border-radius:14px;background:var(--field);cursor:zoom-in;display:grid;place-items:center;overflow:hidden;transition:transform .1s,border-color .15s}
+.thumb:hover{border-color:var(--pri)}
+.thumb:active{transform:scale(.95)}
+.thumb svg,.pic svg{width:100%;height:100%;display:block}
+.thumb img,.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff;opacity:0;transition:opacity .2s}
+.thumb img.ok,.pic img.ok{opacity:1}
+.modal{position:fixed;inset:0;z-index:30;background:rgba(65,21,23,.6);display:grid;place-items:center;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));animation:in .15s ease-out}
+.sheet{background:var(--surface);border-radius:22px;padding:18px;width:min(380px,100%);max-height:100%;overflow:auto}
+.pic{position:relative;display:grid;place-items:center;background:var(--bg);border-radius:16px;aspect-ratio:1/1;overflow:hidden}
+.cap{margin-top:14px;display:grid;gap:4px}
+.cap b{font-size:19px}
+
+/* admin */
+.tabbar{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.tabbar::-webkit-scrollbar{display:none}
+.tabbar button{flex:none;border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 18px;font-weight:700;color:var(--muted);cursor:pointer;min-height:44px}
+.tabbar button[aria-pressed="true"]{background:var(--pri);border-color:var(--pri);color:var(--on-pri)}
+.dz{border:1.5px dashed var(--line);border-radius:14px;padding:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--field)}
+.dz span{color:var(--muted);font-size:14px}
+.chk{display:flex;gap:12px;align-items:center;margin:16px 0 4px;font-weight:500;cursor:pointer}
+.chk input{width:22px;height:22px;min-height:0;padding:0;accent-color:var(--pri)}
+.cols{display:grid;gap:14px}
+@media (min-width:700px){.cols.two{grid-template-columns:1fr 1fr}}
+.toast{position:fixed;inset-inline:0;bottom:calc(92px + env(safe-area-inset-bottom,0px));margin-inline:auto;width:fit-content;max-width:90vw;background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:14px;font-weight:700;z-index:50;animation:in .2s ease-out}
+
+/* camera */
+#cam{position:fixed;inset:0;background:#000;z-index:40;display:none;flex-direction:column}
+#cam #reader{flex:1}
+#camBar{padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px));background:#111;color:#fff}
+#camTxt{margin-bottom:10px;text-align:center;font-size:20px;min-height:30px;direction:ltr;unicode-bidi:plaintext;word-break:break-all}
+#camBar .row .btn{flex:1}
+#camBar .btn.sec{border-color:#fff;color:#fff}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
-<header><b>جرد المخزن</b><span id="who"></span></header>
+<header class="appbar"><div class="in">
+  <img class="logo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASwAAABkCAYAAAA8AQ3AAAAz3UlEQVR42u29eZRk113n+fnd915suS+1V2WWrM2SdxnLsmwkY+OlG7fbDUfGWO0Bm6GBcXPOHE73DDQchAYazox7oKe3mV7mnGbwGZiubhjAHgwYWzI2GGPLakslyVJJpVLtWZlZuUVkRLz37m/+uO9FvMiMzIzIvUrx8wlLyoyIvPe+3/3e3/0t35/Qk50UAeQhkCn37wAcBD0FFtD1PvwQd+cWxqfGvFAOxSITYG8RkdcI3KLoCYFjihwAQLWKUFaVavq9IhoqzKOUEYmS8aig1xXmRaWuyQ8RllGdsmKqgk0+j2LNFMQLFlER1CiCaiUy/pQnoU3HqiJxzvPmlsOwmv6sZIytz4zUv8CZ2j5+PivWHDPV5ucASyt+3r/B88s+724GdXeX719LHl3/13oD7ieVHqbsHSA9ODlZGFpaGq1HcsgYjlpkQlUnQSYRPS7IIWAcGDQinslomgKq2vIHpN1uFGm7+zp98NpmEsnfjbK/UtQKUlbVuvt+UQWLaBVkQdx6oIpFtCbIvKo2wE1EaqosCTqvYI3TTqvKkiILxuhyYwDW1JR4QZSyTb5XQBVZxNeyCU2YvjXyotDE8dJQPl+fM6Yx3vrVq7XH3Rx6coNtuJ6ssz6PgDzTHpDijT780PHjxflyeRyRIyb2j4lnJwSZsKonVeUEcERExwxSNCK4/4HigMi2gpLVDEBIApYrnmE7gFTd2ukqsg4ervyPVfAoa39Q2qijdDTQJlDrCiC1K3A2AdYKaCiNX4MKZYEFkMbBknz8GmilCboqCFWUqyLUk3Gqgjqr1kxjtapunRTACFaRWMWGQFmtVlSkrb4YUBWJjYi1RJbYxEZMaIwJ62EUifEiswlrKDDG1qmqEdE6aBGIjLEAnoiGlcy/i2msS8GUbc00/xtgxPfjqTX+zoDv28Vczm5lk+WqVa9u7Sp1yBmjxSgyFWuNL6JfmJ1dlB4grQakd4N9FDZ8CO87dKgvXzdjkcRHQU+gTAo6ocgJ4LgqRwQdM2IKprFxpQFIidanuyuWFosFWQOU9pWJnl4z13tPJ4ApXW5KbbMu0v5n7cFxHctTujrbdcOfageLmP5f1qJVsNLBwbgGpNtkkZyl62bgrFxEm24D9/vkfSKo1ZW6r2vfFgRpOUg3aTUZXeO2lzwmT2EuDMy7bmbAEoCtANIHR0cHvdgfV6OHFT2hyEmUkwgnBI6qckhFxzxM3gGStChdBpAaSnGDAdKNKNrhm3S7wHMDUN3wJtPGgpVtUf5duYbJrjy2WLVm1btLXs2A9ANDQyM2CA5oxBERcwzVSQu3gE4KHEU4CDJiRAJDO0Bq/HsLIGnDj90DpJ7sLPDeJGNdb3+ogChaE483yY0GSIn/KHXxrPv59w8eH7F+5ZAv/lET6QkrMiGik6o6ocgxET0IMuw1HNqtgGSb/qN2gJT17fQAqSc92SEwFBCL1jC6p4AliQ+JNoDUQcgfb7n/yEgY2EMi9piqTggyCToBchzlmAoHBUY8EdYDpOTOrm0AqSOTvic96cmOA1ZddxiwGiF/gO4B6e5c+cC1UY3kgKDHYmQS7ElRmUQ4DhwGDgDD7QDJtl7ZrGQssh4g9aQnNxZgKYRG4i0B1pZykD7IbXlvdHZcYnMoFo4qMgF6EmclnUA4jMq4CANeI6LTA6Se9KQHWGsA0lZzkBYrlTEiOaK+OWFclG1CVCdUZQI4ouiYESmtBCQHRuuH/GmNsvWkJz15NQDWQ+BtBpAePHCgfyDyR63Ujli8E6hNrCM5ARxT5bCg40akYDKA1CYHqRfy70lPerI1CyvNQbJGj4Aet8ikQU8mV7djqBxSYdRD8iZz9+rlIPWkJz3ZKcDy/9bQ2HtUvCOCTlg4KegkcAzlYGw0yUES/JYIm2TKR1RjXT8HScBruWv2HkJPetKTTYivIn+QM/QrJgEkaQn5W1WNwUpSYdHOoZ0FpB4Y9aQnPdkpMSryNxHEdbX1UDUKVeNINa0P0gwg+YAv4AmY3nWuJz3pya4DlsBTxgGS1wOknvSkJ/tMRNN/qvpGhCe1d5vrSU96sr/FjyRX8mPi06qeNWC0tyj7/7ih1YHYoCaRNDJ7c5n/kpljOzLBnrwqRAVEYkp+HIYvim9mDOaAOsd6z9Lap+IJRArVSIiSnetLUoWt4BnIid7wmzqdZzkSIhWMKJ6An/yzdx3YucOwBSX209hE8Exc8P98cXHmAyOFl0U44OgV97curMz5aiyu3rynr8HVHc2HwnCgvGG4zp39IUfzMWOBxRcwPvzVTI7/51KJfl8TVvYb0HoEFiKh31PuHanz+v6QyWLEoK+UjKXgw7mKx6+eGcSXnsW11fU2khIBQLzCivX3GRJYp+Yg6HMGeVtSj2f266kbK1RiIbIuF8yINsDLEygYvekU2AjUrOCL8onjFT50cJmjxbj5lFINC+DqsiHSG9P6kASUq7HwoYPLfPToMidLEUm2TUNj8WjPYdqTrvdTzTprXQSKRunzXXKTn7i5FyOD3Wfj9hN1OS0bMt3urZk6Hwp9vvL6gZA7+0KOFmIOBBZPFOPBMwsBv32xj6KnN40+G3EbeDwX88gdC9w9FEIMasHGzfWJNVVAuaHBSoFfvH2B7z9UBQsat87TahPAe7L5tdZkPx0rxLzjYJ03D9Y5UYwZ9S1GwBMlVviHp0e4VPXJ7SNDwFlYqqet832I7LMNG1ohVvjI4WU+cniZW0tRM001tS58R/qcWhd6kyhWaGEosHzmrjkm+mOi0AGTJCdk1tdg5Mb16whQtcIv3TbPew7XiOpuPmZliURi/pseXm3atRCqu5186kSZHzq6zGDOZurpWl0s+3GZnYUV83wkahP92BeOdwHqVih5lp+/bZH7xmru1LVgw8y9Vt2gl29Q62LN+SfW1c9NLjAxEBPV959PYbuuJguh8MGDVd5zqLb+PKX5GdPzX3W9nyKFnIFH75jjrWN1iCAOW2vpNPPe/Qq69A8VzqNcNftky6dXBF+UX79znvvGa0QhWNu0LtJXehKbm0i5DLAcC6/tj3j3WA0b3pxglR44eU956HAFtTfXc9xvEqrwC7fN89axOlHdWVFeZv8I+5+RwADm1IULywhnklNrz/1sRlxI+789scTdIyFRzW3YV4syi0Ddwr1DdYx/8/qYDc4fNVGMeU0pQmzvurdTVuxSLLx/vMo7xusNK/ZGXGrzYIoDyjMJsu7p9hBc9OJEMeYHDlbR0OUXver8DQK3laKb+94jzqdyvBDj+dyQqRg3ihXrC3z40DKqN+7Br4pkx/6d/bJRq1a4Z7BOIdCOnX8308GsOL/cUGBvurmtuvqrcCAX7/1JeROvcajC0ULMraUIidePrO1nXfMAc7DRpts+Y5uW+l4jKbf3RV0p8c20qa1CYJQB3+6TEMjOX1m6vUr2pHP3QmjhYC4m7+uNqk5pX2wxp9KW1Z6eidVWpTVVb8+srNHAvqoVzYgrs+nJ6kPJyyQM96QDKxYYC1zE6ka8dqcgq0aDBjgNzM5eRuW8iLCXVS7pfXsksC29vl+N0tuWPdmuG0vhZqA2sF6fAfQh8E5BjPC8yZhgPdnbUyXuLUNPtvNOdaMPX6RkoNnkVFWfFqTn/9wPZrxCGN8c2rbXa7nf8opuhHynffkcxRb91h+ap5PmErLTLaHXyrdJE0NlE9+ZJpPKCmjeyr29Lf/UOu/N/t2tMEgoQszuJctkn4lmrhK6wXqk1/j9gKmGpuLaJKEw1tb5Zee5k+POrlNWFzQzpsa403Flxr9V/dkOC6ud6mXXbi9wywfXixBAvPg5az12MkczLbmprlHAKrgym25LA0IVroeGWFupVXxRSp52/dDSB1OzQj1OH1ArQ0Q6Xm3ZuILgeJtyRgkSviq7T+lvTEL8V7NCXUG1OUdfmpX76WSj5Nm4ZrfuvUEyV0+2fkBsFmhjdXpTT5JPc8b5bYqec4SmTB+15D0C5D3IJ76d7Ryzl0TmqrEQJ2uUMy5YEIjL7E83mMWl8UQWqpoykbi1zxslMJ2tqV1DwVOn+2ZCWDYFfm02dyhHrknNXlEY+QBJa3lMFL0YGTNnYFh3IKBuxJWcvGWwzrvGa9i4vaUVq3C8EIPd2NQzyRO5rRTyT25dcJXl6igKy7HhyfmAby/kCKS5oToZZzlytYnHkizsE4WIsZxlxLeUPBceNitOr9nQMBcZLtc8Lix7XKj6XKsbQgtFT8mbzoFLdfVJvBNgVY4ET+BkKeKOvoiJYsThfEzJOKAf8FsHUY6ExVhYjAyX626eZys+F6oec6EQGBoHxE4rtJdUBFQioc9TXtsf8vqBkDv6Io4VYoZ8y4DntmqkwkIszIWGc8s+zy0FPL0YcH7ZIwb6PW0cLFsBz5QJYTxnuXekzt39IccTZpGCp+SNUjSKlxwEsQrlWKgnB+7VmhvfCxWflyo+M3WDwa3pyvGlTB0DvuVX7pin6K8uWs6+hy4qCTyBX7tzntBKi9V3uebx+akCX53N0+ftPouDn9lz8vn5+esfGDlw1oi8JVLddjK/NIv9jv6Qv3diGcJ1IDGmoyihJKM/Woz5aH9l1e8/ofD4tTyfeWmA0MqGoCXAYiS8fbjOQ0cqvGEgpBho93dCCwt1wwsVn7+6nuNrs3kuVH2KniVnNgajnaYDTuf5juE6HztW4Q0DdXyP1XQXusYcM+thYzhf9fjmfJ7HZvI8vRCAQJ+nOwK6qe9nLjQczsf80JFl3jNWdbl73orFy7TvHRGYlJg3jYR8WJepRcJ/XQj4/6aKfO16njB2lsNmxtwsGBZ+7ESZDx9a5kDBZu6Ea62pMpys5S1Zp5aFmZrhiYUcX5wu8M25HLGuHp8m4HJ7X4Tvr6M0SldRdwGOl1aHfW7pj7h/vMZvnyvxH87377ql1fBhPQTmFMSiPGeEt+wUmV96JYxDVym+VtJgt3Qpqq0sDll58HCNyAr/05lB+v21+bLS6+hPTizx8IlKAzjtigoZ6cBPYAQGA8tbR+q8dbTOj54o84WpIqculbhSNwz6uuMW1JrPILGsfvz4Ej862X6estZktXWu6ZVsshQz2V/hhw5X+Ppcjs9e6OPJhYABX7ed8idSqCv8yNEyHztWYaxgG/eeOGz1Ia3UETJXh7wo947WuXe0zumFgH9/ro9vzucZ9G1XLoTUiil4yi/fPs89CRPCqvVcS6e1lbc+1Z+xnOV9B6u870CVJ+cDfutCH9+cy9Hv6yp/6bIV+uzalSGbcfCrXa33NnFwf2KiwlOLOb4xl6NvF0GrAUiNSCH69E57elcyLrR7yTZ9pxGI6/DeA1Xu6g9ZjqUtCqcFoj92vMzDkxVsRuGMrMEQseK1cvyq7jviEAY85aHjFf6PN87y/vEq85HsSca2J7AUCR89UuFHb2nOkxXzzLJgtLxk9ftS5Y5DN+f7Ruv8i9df56cml9zhtJ0nn0LRg//5znk+fesSY4ElTpg8oHVcK6NxJjPHBjVwMv/XDYb889fP8ZMTS1StYLvY4JKQCv6jWxa5Z6xOWHPrsGo9WT2mdmPL6k8cOQv2zcMhv/m6OT59srmmWUA2G7xkk/t05Xd4abMTgQ8eqBLvcq5kGz1qRgp38o/ulnEhJI3NDJwsxoRtQqCNgutCzMePuk0ssnVSPMkooarb0KOB5Rdfu8BPTSyxGO8+h1eoLin340craOQGuR0MCdnoro3cmv/9yQq/cue8uy5tg0M0vf4fzMe8daSODTMUKVt4PkaSw8nCJ06W+YXbFgg7BC2hSQX0QEIFFJjt2TzpmmbH97ETFX71zrmGVbcXaRHpnhrxbcd+4W0HrHengQYvfj5SjXciUphaK7OhYTerTjRzEq51/axZ4bX9IYHvQmCyAw85C1wPT1QaoOXJ7j3suhVOFmNGEqbJnbDyUqCP6nD/gRqP3D5PtI20xpr4zbaTZTU75vcervILty10RMVsEsaJ2xL++Z2iAmqML4R3HKjzT2514/ON8+VN1Tys7C4V0W4nNltV09DXR5N9PVQsnkvI/NKI6LYqWtEofzOf43rV4HnOH5FlaN2Ks1k3eK2/GMKhvG0puE4/lw3vNl5sPrfFiAOtj5+o8P1jNRaiVtCSRPEi3V4kkyS8P5aLWzZXY57a7J4Sb8NcfXEA8I4DdT51vLxqnlu1XHfEqZuM+T2Hq3zqWGdjVhUO5OMGemZ1Jl7jtdk0l3R8Dxys8bEjFZYiIVTh1JUiJuGTjnW1vuqmAKL1u1bOYbd52gRjsgesPtIk83sxueNv65AU8A3Mh4bPvDRApOD7SYLditdmN2S7lyerkx3bSSDa8pBSx60xrr9Qy8u0JinG2p2TVsSZ+J+eXGQksIS2feLpTpn02TGLgGTm6AXutXKumtkM3fjMbAgfO1bhrv6Iyg5eg9NE0a0Cg5ccKA+fKHPPUEg5knUB0uVNuSCKXaEz6VqufBmfBrnTptY0gv/meJnjhZhAlC9cK/K750qNv7lSX2UTprTxwct8h5e8guRvlHY/rUFaMt0fS1vgqT4jIt+7E9dTq9DnK1+7nudnT4/w8LEyr+2PyK+4I+ZEuzpFrbrrzlq/M7IxT7UkDymXaGEUO3BdigzzkTQARASX4+Mrw4F1zdLE2ci2w1wXA8QWxkuWv32gym9fLDEcbC1y2E3I2vjJOBXKocsBmg0NdSvMhgarMOQrJd8y5CtjOcuAb/F8hww27uwQSMHRC5SHjlT4lRcGKXnbm2OWRq5M1qudRZO4qQPd+GiMB//dxBKfPj2y7uGRJnp6AXjW+bSmah7TdcN0aIiSNQUYC2J8AwdylkP5mEO5GC9wX6JxZ88xXdNiTvk7B5f5V+f6GQ6U//2Vfv5mPscDYzVOFGI8XO5WpMJ4YJkoRR3zyynwxGzOBamSD0SZ3EAxcLbs725vSNWc336w8tRO9p+xST7JU4sBP/fsMON5S5AAlhGXCPiLt89zz0iIjdZXtFgd6j8xm+NXk7SFtU6rcizr5gaFCs/OBXx9JseZis/FqsdcaKhaoW6lJUSdSxIAR3OWk8WIe4ZC7h+pMVKwaNQh6WBiZb1vvMp/uVLclTSHNK3k27M5/mo2xwvlgMtVw0Lk5pm1vFKHb964BNKj+Zg3Dtb53tEadwxErilIBxvAJGB+/3CNwwXLfCjbwlGfpgKYBETPlV2y5VTd9Wc8kLMcL8Tc0RfhBwpR59nQqaP7tUMh7xqt8eWZPANtdCu1rq7UPP7wfJGvzeQ5X/WYDU2S6d6o3G3uruSmUfKUQ7mY1w2EvHe8xpuH6x3fv1OHzYNjNf6vS31JcqjyxEKOv57LEZimNTYfCX/3UJVfvGMeG3XGPxYr/C9nBzhfabb50jaWXtHsXls9EUotgJWW6ODZ01YF3UGKbavNjOj5UBpUKkZgKTJrWktrSc0KV+sey9auCVhrNatwCXmWz08V+U+XS1Rigy9KzmhSngI5z67wlbnyoleWPc6Uff70WpHxfMyPHK3w0aOuocKGGzm5x5wsRUwWY16s+BR3kAYkTtb8W/M5vno9T90KgVFyovgG+jzbkr+UKqJFWIyEp+oBT8zn+J2LJd53oMY/PLnosp03AC3BWZ79eeWuvpDHZvOrMug3A1YigAd/MZ3n1OUSz5d9yrGgie9PUHIenMhHfOhQlR88UnERatuZ2yHdpB8+uMzjM/m1D19P+fxUoWGNpCU1g75t+CNXjVsdPcr5qseZis8fXS3yvgNV/vtbFt2+2GBN03kcLsTcUox4dimgkFQniNf8m55AaDbHrdbnKf2+rtuXcHfLsKS1+PnutKZQ9UykWhPIs4Ocl+lks6dtSly3mTysXFKrZdc7kdf5/LIV8gZKXkxkhZoKlTj1g2STMZzGGYFAHAgEYqnFwm++NMBc3fAPblna0DpsXFd9eE0p4rmyT2kXTGybKOOAb6lbV1+3HIHVtRNO0trIUuBW4g+uFJmpG37trrlVvQPXXPskI/tLMwVkC7NMv6umwj9/YYDPXS3gJ7WDQ36rLWAVLlR9fuPsAN+Yy/HIHfPO99KBZeglluEbB0MmixEXax65Ns8nvRKO5iyxuoNsMXKBHMH1JJAVB0fqIw2MexaBgc9NFalb4ZfvnO9ofFbB82CyGPGdhaDtVTvbpHYz+3MrTvvtvxHSCliPJnt9eXb2SnHkwCtG5PZ4B0p01gOS7YoSdu1gFOe3WIpcweqAr0wWI47kYw7lY0qeUkoKfNMi2mt1w5Wax+WauwLE1oHX710p8ncOLXOkGDufVgeb71AuTiyDnVWNtNh5IXJW7UhgubUUcaIYczAXM56zLQXPS5HhWujqIy8ue1ypecxHQtFT/vJ6ju/M5bhntN4ROAOOvx3dFn351ecH+bPpAuM524hytrtW55Ii6K9ez/Po80P8+l1zHadzWIUgUN40GPLSlYBCYFf9jbSmcaFuKHlOb24tRUwWI8ZzlvGguaaKS+uZCT0uVj1eXvZ5Zdljpm7Ii/KV2TznljxO9m+sOzR0x74qGIh0pdMdICHziz6gvGCE2+M9Atfd/KOeOP+WAb5nuM67x2q8aaDO0bzr5rJuLY6F66HhbMXn2wsB35zL8eRCjpcrPkdKccf26XjO7vis02z+AOX+kRrvGa/xpsE6B3N243RohSiCSzWvUZLx5Zk8Zyo+94zVNxx5mvQ5mrMNR+1mTkGrYAL43VdKfHG6wMG8i7BupEuRwnhg+YvZPH90uchHji+vWxq2Ug/v7g/5vRWzTD86HwpHCjEfPVrjgdEqt5YiPI/160/T38VOf04vBfzl9TyPTee5FnqclM51x5USrX/Y3SwdiVYB1lSj7ElOC/K3ZQ+64llci/rdAC6TOCXfOhjyyYkl3jQYprFSFw1bp9NWmg80ElhGRurcM1rnU3GZv7me40jBKVynKRrblW2+7jxDw1uH6vz4xBJvGAqbi63rzzP9bl9gohQz0b/MDxxe5pOLfuPO0en4c1tIW1FcJHC+ajh1pcSgb4m6yBSM1F2//nCqyIcOL3fkfE6BdqIYN9g2Uh9SpI7W6OPHKvzIsQrDedtWb2SdwzjVn3eN1XjXeI1PHTPOYW47X6dODossL9hNBVjNRdCnbnYzM2Us+LFjZX58suySRqPWLOpONqKq+1waWbt3rN5Q3P2gICaZ5yeOlfmJk0uOpiRTJ9lNIqamKQ3Ayf6oAXrC9myuTh7afOgoWbotC9Hkeni+6vFyxee2/mjDa1fqIB8JLEWjRM7PT6jO//RLt83zzvEaxM2276bLcqdUfwDG87Z5/9kBf/GNLque1btTbizPPps427zdBhHFnVw7udtNcj36yRNlfvyWMjY5FWUTxdfZmkFIwGCfKIgnzl/1yWNl/sFrlhzgRM3xbrbI3IiL/OkeNDcyW2jtlBYqX6h67oDSzpBuwLOUfNtwQFuFR2+f550HakRha9v3zeh8CnK6zRnk6a0yVLk5ASst0ekPw5csOm92MiFrj3xYnjiL4wPjVR6eLLecjN2Mby0Hv9knbcBNMs93jtb55MkycbS1eWob5dmreW5WP9LmrXNhdxXKaYG1EVhMWD2+Z7xOVOuu7bs2vQ1to3c7xfNet3JT9Lg0a4HyqYWF66BnzR61/drJspSUseCnJpYaOTmdPsc4w6eULSPqtjxnV3yBSXunn55YdFcM3cQ8V5Q5Kftvnt3rgEt/2cwBUI2FW4oxDx1ddkmYpgugymTkp69Uf7otz+lW56ObxIfVdrkfSixuVXkuOUV31/DfxIbQLpSuEgnfN1ZjrGSdv6ob6yypywpVWAyFWuzQLq3hkn3SrNIkkc+3D9eZ7I/XpKNed54Ci6EwHxrm6i5zW0wyT7N3+Tm6xc96AofycVd+ouWk2qFmhfePV8kH2lFycMMCSHSkHAlnl3xeTF7TNad9af2f7qPDYB8eSl5bp3szUrjzZH7bcXqAy9L2OvBJpAr7rpFax3VV2T/2x1cKfGmmwFTNo2KFQtJSfrIY89ahOvcN1+jPuzKQvVqL9N9V4f6RGtqFczrdXJ+7UuRPrhW4UvUaV5eiUY4UYt6clOdM9sWbz0rcwsZImYA348eKFYYCyy3FqPNIXHK1XkpKu942XOuqJk/EUcD8h/N9fGMux3xkGnpa9JRDecsbB+q8d7zGXYPhtqzpVp+HZ2DYV16BVdn6e7bXRU1bwDrY7GX/dEoFvV9hK62pOlGIGfRdtrnI+qbxcGB5TSlynFwdlmgg8JkXB/kvV4oUPVeyY1CuY7hY9XhqIeBzUwWO5i0fOVzh7x1eJr+HLdXjhJnz9r4I6TDtwOKuKf/bSwP835dK9HnaSHgUYBHhYtXj69fzfPZiH983VuNTJ5ZcDtmmo1qd16KlJT6HSjFvHgj5y7kcQ7523GHJF5iLhPuHa4wVbUfJrpoo/1TdYykyHC9EHC/ESAfsfpqxzn7+uSG+vZBjyLfubyafrVrhxbLPs4sBv3+lxANjVX7m5NKedj63SX3unX0h35oPEG9/7HVd6wZ+KgWsiO8mZH67PuRumAeshbGi5XX9Ict2ff6iSIXRwDLod2Z7WwXx4FtzOf7gapGDOUufl9TfJWVERaMMBa4s5Hok/MZLAzy14B70XlwPs51SxgLb8TyNgRcWff7fq0XGc7YBzH4SUQzEMW0MB86a/d1LJb46k9/deSakg58+uciApyzbzgqpPXE88CWjfOJ4pWOQTA+rF8s+NZukN3RQ69fQHR++Mp3nyYUch/J2lW56uNrDoeR7P3+1yPNLPrLNZIDdRr1JivJzZh9dDVVyZr3nlBvIvYIyZRpT2D2pb2KVHj5aadKZSOsDSJtUpkwRvumsnixV2CcWAoyjjm74brIEfyn/Uk5gcI96tq0cd94ohQ6LqTXxaD67FBBZaazjyihhGlwQHP2M2WUTwIjLAzvRF/PonfPkjbKQ8FWt5HI3NDnSl2OhHgv/462L3NIfoXHnNEBY+M5igOAYEUyXm/i5ctDgy2pXh5htrjq4A2sq4qy8Tq+x6RrfPhjxg4eWuVYzjUMry+kvu6zPCIX1AMt87vLlioruCJnf+oMTLlW97pQ4gtcNh/zMyaWGv0EbVpV7YJs5bRqWWYfsESapNbxRRbroW7dX80yf9/eM1PnXr7/O24brlCMXHKgkPf5CFSpWWIiE+Ug4Xoz4Z3fP8Z6D1Y7rHhUXXJiuGp5ZCih62nWDX2g2a92IfQGgYmUVN9yW9pI6YsprdY9KJC2MuhvpgY3hJ08u8YOHl5mLhPnIrW85EuZCcf0RdvPCpVpYM9P9QTCPg0XlGRHetVs8Xc4prrxU8V3JR5dK/EPHKhwvRvzOpT7OVjxCKwz6yuF8xLllH8FFz+JuMmIV3jAQ8tmk8/PKSI5krLdrNcP9IzVeNxii8d45/1xjDcccUOjg0aU29Ov6QwKj2ASUWhp3SvO6OVUzfM9QjQfGah1bKzsBWidLDoi+PRfw1dk8L1YCV4iepK4cLcTcO1zngdEaOV87BqusL+fLMwVmQkPJqOsuHgue6IZpTWlZz9uH63z2Yh+WTDPf5MPp56tWqITC3z9W5nVDYddR3fX2ky8wU3cNWu8eCh1fm2ysDy5nT/m52xd491iVv5gtcKHqkTPKXQMhT8zleGYpoODtDieWiKwNWBnkf2pXrzLqTqTvlgPm64ahwHZnykbw9tE6bx+pM1M1LFthIKfUQuGTT43iizIbGhZDw3Bu4+/2xDFBvmOsxveNVvmzmQIDXrNzb+oXq1vHYPDDRyv89OQS+Q6vnNv7QJuMAL6B+cgwVfcYzm88z/Qa8JqBiE8cK/PvXulv8IF5olh1LeojFfp9y8eOVviJiSVKfufh/Z0ArTTT/i0jIW8ZDSGGemJd5z1tZrdGdAVWaXSvWhf+YKpIwTj2ztnQMBcKY/mN7xzpmr5luM6PHi/zWxdKiDiwM43rtSCiTBZjPvGaMu8/WN1250vaZOWv53LcPRx2Z3kkmff3jdW5Ly05A8jBxdM+/3URiuyONdOWrSGVgw1uLHPaNjwcu2Nh5Yw7wf/qeo4PHqliQzpuXpCClgiMJU0lELhQ91B1p8310PBSxecthXpHpw24UPov37nA3ZdCvjqbZyb0El+ZMp6zvGEg5PvHq9zWBRPnjm5moBrDs0s+dww5a2+jAZkEnD85UebWvog/vVbgcs1Fx0pezFjO8vqBkO8bqzHZl8xzj+slG42SM7WROaON+ozsz7uxWGIFP4D/fK7EyxWP4cBZVNdDw3PlgPuLtY7YO1OivZ+YXOLNg3W+MpvnUtWjHDvL/2gh5p6hOm8frpP31Vnl27xGNmny+qWZAh8/VnGEfF12gc6uo1UgZDevhC37sK2kkcLI1M8Y61VFpKC7lNyvSWHp710t8b4D1UaGdad/2GQYM1WdH0Iy15rIwleu57lnrN7RYZaa9gHKwxMVHj5WYSkUYgRflD4/uV9m6hH32ouVXgUen83zd48sd6WcauGB8RoPjLtN6YgN1bWyN9s/z3gb6tyyYJReuTbbXSdOmqO8uODz2UslBpIu3Sk4fWkm7wqeu1zTt43WeVumML7RoTTlnY925mqtuIqHsxWPP54q8JFjnVHrrLW+6bruiVW9kWO+dv36ZYQL0ti2Oy8WR4T37KKjjjX+5poWZDvrZk+bPl/58+k8UxUPr4uQvJK0QlfoD1woui9Jj0i7D2/2Qe7EqdrnK99eyPHE9Rwm6HwN0xM13UB9vrsaNro7Z+apezDPNDK70XPfHHg6Fs+F0PArZwYJbbMJQ5zQIX9ltsDzCz6e3/2apusHzfXMWi+6Q2ua6sN/vNDHtYrpSu/3k6wLWA+B9zhEqvLCbkcK0wX+t6/089KCj++zLR1lUstjITL8q5f7G1ET7fA7vBXWW5Y722SRvssd0y76tNXF1sSF8y/O9bMcCp7pXEmzVyjV1vnLCj9PN7KcNLrYmq/O5Yxt94ZLwWoxEn7+2SHOVnyKnq4KPMQK/+vZAepx92uaXb8s84XQWqPaDXjXO7BQU72fCw2/9uKgS00xNx5oreuXypboCMKudvQhpZ4Vfun5Ia5VDZ7PpsLKKzd/2mHkyzN5/s+X+11tHN0B4lrWW8NZ22HIP/2TF6veKpTb6kmruNKPsxWfR747RE0F43VfvCxtDpN0ntfrpqNQuQVU3Dwj3TzbKAb+6GqRZxcCTK7JOb7Vw1Fx9XyvLHv87Olhnl4MGlfBle8tecqzSwGPfHeQ+ibXtB1YinHO8dkO1zT1Q51b9jriyE9zEL85l+fXXxh0Vt0mW67tVR1pR450izytezA8q27DXax5/OwzI5xZ8vGD7hgDUoVe2dgiVhgMlN+6WOI3XxighuD53bMRZJMpjeey4v/1y/18cz5H7EFo1+7+G6uL5hHDt+Zz5E3rab5e5+B2L68Nm2cKzl+fy/GPTw9zseo1irS7aTS6ap4+/Muz/fzJdIHYrD9Pm8xTFL52Pb8qezrboHW9V6xgDbxY8fnp0yP86ZUCxkvafNH5fFbyv6d9Jf/oUpGfeWqEM5X2YNWiO0lvzX90ephXKl5L4Xs24bbTMXiBi+r+4+eGeb7sY83aa5J+r5+DharhG3P5VZbgesA4FFj+ZLrI//DMMNfqxvVF7EDvs3vD+K7yYbdRYd1UpHtBngG9PVfMIfITunN0PesuUt64cPKfTxcoinLnQOTYBNq0Uk/9G43IULK5Xlj0+ZPpwirnbMGDJxcD/vp63jWbLMauU27yhuz3r3w1aFc893deqXh85swgp66UePhohUP9rhTDeGu8jMu/+TcvD/CX1/MuRSD53roVPnxomSMDG3yH5wqsTACXlzy+OFOg0AYQih6cr3l8abrg2EJLEYVcMyCRdppeOdfUxMrO8+Wyz2+cGeB3LvXx4YPL3D4S4bH2+ESgbIX/eK6fL84UKCWbyyQZ2G8ejHj7gToe7m+Iaf/yjHuWz84HfGMuz19fz/PUYsBokm9l/NZAwMpM/TTvKTuXeix8dTbPP3txkN+/UkQE8h34d7Jr+sXpAvVYOF6M6cupG2/S1CRd17Z6k3SHtgpfni7wT58f5DuLAR8/WuFA0WJ0jbVImgK/WPb5zEsDnF32KXjdHbJFTzm77PPYdIE+o7ymL8IPMnq/YtzpmNMGvN+azfG5qSI1K7uRPqBGRCx6oZMms/qRgYGxql94UWBI94gGzCQWQTkyvGGwzkcOL3PfcJ3BnF3t/c0Q/H+37PPHU0W+OF0g0vYV/mnWtiq8YTDkveNV7hmsc6wQY7x1ZmsdVc3z5YAvzeT50nSBpchF1N47XuNo0jWHNtfNqhUWIsPpxYBXlr2Wtt8pZ9d9w3UOFeIN++ildYAXKj7fXAjatqJK1zCyUIkNJ4oR3zta476RGreWXOF4W0a+5ASYCw3fLfs8NlPgKzN5ylbIifLGgZCTfdGaHa9jdd2FXkoa0/atmGddYbIQ89qBEGulhR+q7TVE4KWyz4Wqa/C5lJTl3N0f8s7RGm8eDDlRiOj3dfX9QV1gZDZJa3liIcfXr+c4W/FdcCEBUt2EXi5FwsG85e3DjrHj9j7XMSfntbn/Wkczc6Hm8eRCjsem8zyzFJAzjqfr1lLEwDo1oBa3pheXPWoqjQOga2sl6fazbIXX9kV8/4Eq9w7VOVGIXERYWsd8tebx5ELAn08X+NZ8DklqaXXnjRbri5jI2q93AlgA+sGR8Sc9MW+KVK3sUk5Wu8GkpS+RwpF8zF39Ebf3hRzKW4Z8S5i033ql6vHMUsCLZZ/lWOjzdePSiPS7rbtGHS3ETBRjDgQxI4GllDT/nAsN15PWV+eXXZuv0LogQUpx48Yo63qkBHear7wKpr9L59mpBCbpxNvBGtaSluo54zr2HMnHjCdtvrJO9Zm6Sz69VHWt19MIbjpP1xV7442RM0qujZNXEqdxbUWe2HrPKmeaGyWlFV62QmidxTwWxBzIWUYC20h8DdVxWU3XDdN1w1zoukPnjctRavjItqCXoXWlNYK7Mo4GlvFcTJ+vjQ1j1eVyTYeGmbphOTaNNmSpRVOzsqFfyU/W1GyRfy0d+3Is1KzzcR1NWtv1+4qHqwyZDh0ryVzdYKTZBHmXEkYTwNJvbmgpJW2/4g8MH/jdnJEfDlUj1snf2i1ry7VcJ2mv7rKFvcw9O21SmU96Ccba3XdH6jr3hOooddstY7oRA2km1OmK79mK87LbFAntYtOlimq12f0lbjNXI5owNbhmnyuDE6aDqFb2WrTeWLbi8E3XyqqzTiOVtk1FHfuE63Qt2+w8TueR6mBk3YFj2wC4L0290RXvMRshNttP9CcZa7GejDu9DqZF5EGi68ruRhcVrCdiYrVPbgg8mUjhU2B+eD+QTWQ7Rg/42oiQrGyrlCpCN1EQmwnh541SENaMwGQ3Yrto0nbNc6d8g3FmHYNGga6uOc9247HbcMwqW0tZWblWQZrtnvVrZHRip9Y2Ow/BjSEv6wNOvENrupWxN/U+czfQ7XlOmwRTp5YquQ0Bq0nmZ55WR6+yb8j8lJ1lQtzp7+dVso6v1vncqOu6P8etiOjGgHV3AlixMc+LxnYvyPx60pOe9ASV/IbO87TtVyEv51R1ysAeGKw96UlPXvV45bI6OrIQzecuX64gnEnaftne8vWkJz3ZbekoPeHB9H0qzyaZoz0Lqyc96cn+BKxUBJ668Vsx9qQnPbmpAatJ5mdPWxcpNL2l60lPerIvAetUI1JoX4jU1mRzPSx70pOe9GRXroQWEjI/uJA43nuA1ZOe9GRfAhaPuC46kSgv9FIbetKTnuymJIwLpmPAeqwBbnJ6t8n8etKTnvQEUX8zRcxP9bDqhjiQ1n30vSXqyQ0onQNWGim01jwbOwoTr6f1ewdGaTF91tJN6jzXJVDQNQCtHUnmZqzoNdiPZQ2UlB6g9qRj3VLpHLBOJY73nDUv1W204AmDe0Xm9yoGpEZvCCMiK3nlG7S7aB1YUjCiGrSAiEjegCcrHpvIapCTdfFDOzLtdMWkWn+n632+BUCzQLsVd8Q6dPJrgXwn+t3bAzt8GUyeni+b+eAHRsaf9MW8cS/J/G5W6yilZReRDBg5ghRHlaOosiCiMyiXQS4YwwWLXgA5bzDn45irqssLOdtnbDHyY22SXMU1+j3DgFE1GjQ3mlozCjqUjiVps2hEZRx0MAuaiPig40BfRjEMKnlFRxCKTbcDHiJ5YAA035yweIjmRSmqNPnVxJWLBWYFhGSBWTrCjPUBVdue4O3e3xFRXTcEB7oVC/bVvXm03pUP6yEwpyAWleeM8EZptoPsyWrF3dA6MhkwctaREkNdlBmwV1GuKHJRsa8Y5Jx45ryqXLUh12bLV69/C8L1h7MAS/tjYR5yLB8Npo/zx497+cXFfF8uV7Bx3NDDOA4CDH2YqKjW85uAGhdEGBCREmqaeiu2pMiwqC2oiJd5En2CjqqQE0RQJGFV6ld0FG2ApHsAQp+oDGuTP8/Rm4vmBPoTDG9ByOwhY6Rz1iXZdrNMdkGt98Pmku6c7lMNjnp9GsxHX2UHxEbWUdK0xqHRGtaRWpgT1WlVnQK5INhzgryCysXYiy/5Nnc1zOv0n129Wu5EUx8CM5XR2IOgp9Zp2vJI8t5n2mj51BY1/yDo3aCPur8DNNk+TkGMezm5cAFgeT894AcnJwu12PVnO5GuyeJiPm/MgNhcC2D5qIlVxQY2IJI+NRSNqml3goiqZ/AMnnqo+mqlgNG8qOSsbnzgG0+NKMZiPFE1AsainhHjKxqg1vUOEvVA/W3Sdr95hXZgLYJRtAHoVvFF0ioY8bVJuAqifraFgtsS4rexak2nlFWKdsfF9yD4j0P0t4YOfsTz+P1QNb6J+LFamHylteO5ZKyjVWCkjauaLoNcV+GqgQug51EuglyI1Z4Xn0tRPT89unhp7lR2864hj4B5LGPBZgBB99XRt3UzQDJzZi1A3S5QXQPQe9ezG0C6QuN3g30cEM98N3JkfimCyg0ARpuyjrQJSFZhLrY6hXBZ4BJqL6jIOYO+Yi2XxbNTfj4/+7nLlyvdWkcHm5ZIoyPUo+7KfbNQ+Wgnv3t0f4KqtDlMWuSZLvfAVM9RT1bvd+ryK4C+79ChPlOLX/TEHLLofvBjNayj9cL8G1hHZUSmgWsKlwV9BeRl0AtGuRR7etWPoqnPz8/PdXAat72q3cDWUU96su/N9HVB6wPD41/1jXlntPPXwo7C/NmoWkuYH7CqoaBzqjKtopcEzoOcB7mg2IuqckF8nZLh4dkvnDlT6+Sq9gxI1jpKfTds3PS3Jz3pyW5cCQEeBO9xiAR51sA7txia7SgJ0plIzbyjrCPbOutoSdFplMsIl0AuAucRzqnKBd/K1ZKJZk7NXV9YF0ympzuyjh7tMa72pCc3BmA1AUWf6oBlpqskyNVhfoixdQuzojqlylWEC4g5Z9BzilxUlasmYOrla9dmn4F6J9bRYxs4sjtxiPekJz25AQCrQebnmdNWG22/7IqSj0wSpDSyqJOiaTSbBAnzqnZWlauCnBc4h7EXQC5Y5BLWuzyQs9Onrl3rJKOoU+uoZyH1pCc3oGzGh2UA+6GRkYlQvec9kTwtzmwajmxUlxSZE+GqwEWQi6r2oiDnY7Xncz6XqeWmjy5dnv93GyZB3nRh/p70pCe7AFgC6FshGB8Zf85DBhTOK1wCPWcxZ33Rsxa5FMRyVfxo+g9nZhY7+d4HVzjvVwBSD4x60pNXufz/qdxNPfaBvvsAAAAASUVORK5CYII=" alt="talabat">
+  <div class="ttl" id="ttl"></div>
+  <div class="lang" role="group" aria-label="Language"><button id="bEn" type="button">EN</button><button id="bAr" type="button">عربي</button></div>
+  <span class="user" id="who"></span>
+  <button class="out" id="outb" type="button" hidden></button>
+</div></header>
 <main id="app"></main>
-<div id="cam"><div id="reader"></div><div id="camBar"><div id="camTxt"></div><div class="row"><button class="ok" id="camOk" disabled>✔ اعتمد</button><button class="bad" id="camClose">إغلاق</button></div></div></div>
+<div id="cam"><div id="reader"></div><div id="camBar"><div id="camTxt"></div><div class="row"><button class="btn pri" id="camOk" disabled></button><button class="btn sec" id="camClose"></button></div></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -49,7 +164,6 @@ import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase
 import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {getFirestore,doc,getDoc,setDoc,collection,query,where,getDocs,writeBatch,limit,getCountFromServer,arrayUnion,arrayRemove} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-/* ====== عدّل الجزئين دول بس ====== */
 const firebaseConfig = {
   apiKey: "AIzaSyBcB9qlcI1ffeOUhhNKbxNWpk3iq5Ahjrw",
   authDomain: "talabat-cc-app.firebaseapp.com",
@@ -58,28 +172,221 @@ const firebaseConfig = {
   messagingSenderId: "709534359219",
   appId: "1:709534359219:web:cd4e7aa656af84942a5ac6"
 };
-/* ================================= */
 
 const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
 const $ = s => document.querySelector(s), A = $("#app");
-let user = null, isAdmin = false;
+
+/* ================= language ================= */
+const T = {
+ en:{
+  appTitle:"Cycle Count", logout:"Log out", refresh:"Refresh", loading:"Loading…",
+  signinTitle:"Welcome back", signinSub:"Sign in to start counting.", username:"Username", password:"Password", signin:"Sign in",
+  forAdmins:"Admins", googleBtn:"Continue with Google", adminHint:"Admins sign in with their Google account.",
+  wrongCreds:"Wrong username or password.", fillBoth:"Enter your username and password.",
+  navCount:"Counting", navAdmin:"Admin",
+  leftLbl:"Locations left", countedLbl:"Counted", round:"Round {r}", assigned:"Assigned {d}", nLines:"Lines: {n}",
+  emptyLoc:"Empty location, counts as zero", savedQty:"Quantities saved", start:"Start", noneLeft:"All done. You have no locations left.",
+  back:"Locations", taskMissing:"This location doesn’t exist.", taskDone:"Location {loc} was already counted and doesn’t need another count.",
+  lockTitle:"Confirm the location", lockHelp:"Scan the barcode on the shelf to make sure you’re in the right place.",
+  locCode:"Location code", scanBtn:"Scan", confirm:"Confirm", wrongLoc:"That isn’t the location you were given ({v}). Check the shelf label and try again.",
+  openLbl:"Open", findItem:"Find an item", findHelp:"Scan the barcode or type the item number", itemPh:"Item number or barcode",
+  search:"Search", addItem:"Add an item", batch:"Batch", added:"Added", qty:"Quantity", linesCounted:"Lines counted: {c} / {n}",
+  finish:"Finish location", saveDraft:"Save draft",
+  multiBatch:"This item has more than one batch. Enter a quantity for each one. Blank lines are saved as zero.",
+  notOnLoc:"This item isn’t listed for this location. Use “Add an item” to add it.",
+  emptyLines:"This location is empty. If you find anything, scan it and add it.",
+  dec:"Decrease", inc:"Increase", photosOn:"Photos: on", photosOff:"Photos: off", tapZoom:"Enlarge photo", noImg:"No photo for this item", close:"Close",
+  addCode:"Barcode or item number of the new item", notInMaster:"Not found in the item master", itemName:"Item name (optional)",
+  status:"Status", lp:"License plate", lpPh:"Scan or type", addBtn:"Add", needBQ:"Enter the batch and the quantity.",
+  camMsg:"Point the camera at the barcode and hold steady", camOk:"Accept", camClose:"Close", camFail:"The camera isn’t working: ",
+  savedOk:"Saved", noQtyYet:"Nothing to save yet.", saveFail:"Save failed: {m}", toastSaved:"Location saved", toastDraft:"Draft saved",
+  finishPending:"{n} lines weren’t counted and will be saved as zero. Continue?", finishAsk:"Finish this location?",
+  finishFail:"Save failed: {m}\nYour data is kept on this phone. Try again.",
+  tUpload:"Upload", tDist:"Distribute", tRes:"Results", tAdmins:"Admins",
+  upMasterT:"Item master", upMasterH:"Columns: Bar code, Item number, Description, Image Url (optional)",
+  upStockT:"Stock", upStockH:"Columns: Item number, Product name, Batch number, Location, Inventory status, License plate, Physical inventory",
+  chooseFile:"Choose file", noFile:"No file chosen", uploadMaster:"Upload item master", imgNote:"Photos come from the Image Url column. Items without a photo show a placeholder.",
+  pickMaster:"Choose the master file first.", reading:"Reading the file…", masterNoRows:"No rows have both Bar code and Item number.\nColumns found: {c}",
+  writing:"Saving…", masterOk:"Barcodes uploaded: {n}", masterImgOk:"Item photos uploaded: {n}", masterImgNone:"No Image Url column was found, so no photos were uploaded.",
+  upFail:"Upload failed: {m}", stockInfo:"Lines: {a} · Locations: {b}", stockRows:"Rows read from the file: {n}", stockLoaded:"(loaded)", stockSaved:"(saved from your last upload)",
+  stockMissing:"Missing columns: {m}\nColumns found: {c}", 
+  distTitle:"Give locations to counters", dOne:"One counter", dMany:"Several", dAuto:"Split evenly",
+  roundName:"Round name", acct:"Counter account", acctHelp:"A username like ahmed, or a full account like ahmed@cc.app",
+  locsLabel:"Locations, one per line. A star works as a wildcard, like 01-A-*", distribute:"Distribute",
+  bulkLabel:"Paste two columns from your sheet: account, then location", orFile:"Or upload a file with Account (or Email) and Location columns",
+  distributeAll:"Distribute all", template:"Download template",
+  autoAccts:"Counter accounts, one per line", autoLocs:"Locations (optional). Leave empty to use every location in the stock file.", splitBtn:"Split evenly and distribute",
+  rounds:"Rounds", colRound:"Round", colCounters:"Counters", colDone:"Done", colLeft:"Left", pick:"Open", refreshRounds:"Refresh",
+  noRounds:"No rounds yet. (Rounds distributed before this update don’t appear here. You can still export them by typing the round name or leaving the round empty.)",
+  fillDist:"Fill in the round, the counter account and the locations.", noStock:"The stock file isn’t loaded, so every location will be created empty (zero). Continue?",
+  confirmOne:"This creates {n} locations for {em}. Continue?", distributing:"Distributing…", distOk:"Distributed {n} locations ({e} of them empty/zero).", distFail:"Distribution failed: {m}",
+  noPairs:"No valid pairs of account and location. Make sure every line has both.", needCols:"The file needs a column named Email (or Account) and a column named Location.\nColumns found: {c}",
+  confirmBulk:"{n} locations will go to {m} counters. Continue?", distributingTo:"Distributing to {em}…", bulkOk:"Distributed {n} locations to {m} counters ({e} empty/zero).",
+  dupNote:"{n} locations were listed for more than one counter. Only the first was used.", skipNote:"{n} rows were skipped because the account or location was missing.",
+  colLocs:"Locations", autoNeed:"Enter the round (above) and at least one account.", needStock:"Load the stock file first (Upload tab).", noLocs:"No locations to distribute.",
+  confirmAuto:"{n} locations will be split across {m} counters (about {b} each). Continue?", autoOk:"Distributed {n} locations.", colFrom:"From", colTo:"To",
+  tplOk:"Template downloaded: {n} locations. Write the account next to each location (leave it blank to skip) and upload it above.", noXlsx:"The Excel library didn’t load. Check your connection or use CSV.",
+  resTitle:"Check progress and export", roundField:"Round (leave empty on export to pull every round)", filterAcct:"Filter by counter (optional)",
+  progress:"Show progress", remainingBtn:"Show remaining", colCounter:"Counter", total:"Total",
+  diffOnly:"Only lines with a difference", exportXlsx:"Export Excel", exportCsv:"Export CSV",
+  dangerT:"Danger zone", dangerH:"These actions affect every counter in the round.", cancelRem:"Cancel remaining locations", delRound:"Delete this round", delAll:"Delete everything",
+  pickRound:"Choose a round from the list, or type its name. Only export accepts an empty round.", counting:"Counting…",
+  noCounters:"No counters are recorded for this round. (Rounds distributed before this update may have no summary. Distribute them again.)",
+  typeAcct:"Type the counter’s account in the field above, then press Remaining.", fetching:"Fetching…", remainingOn:"Remaining for {em}: {n}", first500:"(first 500)", finishedAll:"{em} finished every location.",
+  confirmCancel:"This cancels every location in round {r}{who} that hasn’t been counted yet. They disappear from counters and counted data isn’t affected. Continue?", forWho:" for {em}",
+  cancelling:"Cancelled {n}…", cancelledOk:"Cancelled {n} remaining locations.", pickRoundFirst:"Choose the round first.", delWord:"DELETE",
+  confirmWipeRound:"This deletes round “{r}” completely (counted and remaining). Type: DELETE", confirmWipeAll:"This deletes every round and every recorded count (the item master is kept). Type: DELETE",
+  deleting:"Deleted {n}…", wipedRound:"Round {r} deleted ({n} locations).", wipedAll:"Everything deleted ({n} documents). Start fresh.",
+  exportInfo:"Locations: {t} · Lines: {n}", exportXlsxInfo:"Locations: {t}. Journal sheet: {j} lines (stock items).", exportAdded:"Sheet “Added - need setup”: {a} added lines that need a batch or item set up in D365 before the journal.",
+  admins:"Admins", adminsHelp:"Admins sign in with Google. The main admin is fixed and doesn’t appear here.", addAdmin:"Add an admin (email)", add:"Add", remove:"Remove",
+  fullChip:"Full access", stdChip:"Standard", accessLvl:"Access level", roleStd:"Standard", roleFull:"Full access",
+  fullHelp:"Full access can also upload files and manage admins. Standard admins can only distribute and view results.",
+  noExtra:"No extra admins yet.", adminAdded:"{e} was added. They sign in with that email.", badEmail:"Enter a valid email.", confirmRemove:"Remove {e} from the admins?"
+ },
+ ar:{
+  appTitle:"جرد المخزن", logout:"تسجيل الخروج", refresh:"تحديث", loading:"جارٍ التحميل...",
+  signinTitle:"أهلًا بعودتك", signinSub:"سجّل الدخول لتبدأ الجرد.", username:"اسم المستخدم", password:"كلمة المرور", signin:"دخول",
+  forAdmins:"المشرفون", googleBtn:"المتابعة بحساب Google", adminHint:"المشرفون يدخلون بحساب Google الخاص بهم.",
+  wrongCreds:"اسم المستخدم أو كلمة المرور غير صحيحة.", fillBoth:"أدخل اسم المستخدم وكلمة المرور.",
+  navCount:"الجرد", navAdmin:"الإدارة",
+  leftLbl:"المواقع المتبقية", countedLbl:"تم جردها", round:"الجولة {r}", assigned:"تم التوزيع {d}", nLines:"عدد الأسطر: {n}",
+  emptyLoc:"موقع فارغ، يُسجَّل بالصفر", savedQty:"الكميات محفوظة", start:"ابدأ", noneLeft:"انتهيت. لا توجد مواقع متبقية لك.",
+  back:"المواقع", taskMissing:"هذا الموقع غير موجود.", taskDone:"تم جرد الموقع {loc} من قبل ولا يحتاج إلى جرد مرة أخرى.",
+  lockTitle:"تأكيد الموقع", lockHelp:"امسح الباركود الموجود على الرف للتأكد أنك في المكان الصحيح.",
+  locCode:"رمز الموقع", scanBtn:"مسح", confirm:"تأكيد", wrongLoc:"هذا ليس الموقع المطلوب ({v}). تأكد من الملصق على الرف وحاول مرة أخرى.",
+  openLbl:"مفتوح", findItem:"البحث عن صنف", findHelp:"امسح الباركود أو اكتب رقم الصنف", itemPh:"رقم الصنف أو الباركود",
+  search:"بحث", addItem:"إضافة صنف", batch:"الباتش", added:"مضاف", qty:"الكمية", linesCounted:"الأسطر المجرودة: {c} / {n}",
+  finish:"إنهاء الموقع", saveDraft:"حفظ مؤقت",
+  multiBatch:"لهذا الصنف أكثر من باتش. أدخل كمية لكل باتش. الأسطر الفارغة تُسجَّل بالصفر.",
+  notOnLoc:"هذا الصنف غير مسجل لهذا الموقع. استخدم زر «إضافة صنف» لإضافته.",
+  emptyLines:"هذا الموقع فارغ. إذا وجدت أي صنف فامسحه وأضفه.",
+  dec:"إنقاص", inc:"زيادة", photosOn:"الصور: مفعّلة", photosOff:"الصور: متوقفة", tapZoom:"تكبير الصورة", noImg:"لا توجد صورة لهذا الصنف", close:"إغلاق",
+  addCode:"باركود الصنف الجديد أو رقمه", notInMaster:"غير موجود في ملف الأصناف", itemName:"اسم الصنف (اختياري)",
+  status:"الحالة", lp:"رقم البالتة (License plate)", lpPh:"امسح أو اكتب", addBtn:"إضافة", needBQ:"أدخل الباتش والكمية.",
+  camMsg:"وجّه الكاميرا نحو الباركود وثبّت يدك", camOk:"اعتماد", camClose:"إغلاق", camFail:"الكاميرا لا تعمل: ",
+  savedOk:"تم الحفظ", noQtyYet:"لا توجد كميات للحفظ بعد.", saveFail:"فشل الحفظ: {m}", toastSaved:"تم حفظ الموقع", toastDraft:"تم الحفظ المؤقت",
+  finishPending:"يوجد {n} من الأسطر لم يتم جردها وسيتم تسجيلها بصفر. هل تريد المتابعة؟", finishAsk:"هل تريد إنهاء هذا الموقع؟",
+  finishFail:"فشل الحفظ: {m}\nبياناتك محفوظة على هذا الجهاز، حاول مرة أخرى.",
+  tUpload:"رفع الملفات", tDist:"التوزيع", tRes:"النتائج", tAdmins:"المشرفون",
+  upMasterT:"ملف الأصناف (الماستر)", upMasterH:"الأعمدة: Bar code, Item number, Description، وImage Url (اختياري)",
+  upStockT:"ملف المخزون (الستوك)", upStockH:"الأعمدة المطلوبة: Item number, Product name, Batch number, Location, Inventory status, License plate, Physical inventory",
+  chooseFile:"اختيار ملف", noFile:"لم يتم اختيار ملف", uploadMaster:"رفع ملف الأصناف", imgNote:"تؤخذ الصور من عمود Image Url. الأصناف التي بلا صورة تظهر بعلامة بديلة.",
+  pickMaster:"اختر ملف الأصناف أولًا.", reading:"جارٍ قراءة الملف...", masterNoRows:"لا توجد صفوف تحتوي على Bar code وItem number.\nالأعمدة الموجودة: {c}",
+  writing:"جارٍ الحفظ...", masterOk:"الباركودات المرفوعة: {n}", masterImgOk:"صور الأصناف المرفوعة: {n}", masterImgNone:"لم يتم العثور على عمود Image Url، لذلك لم تُرفع صور.",
+  upFail:"فشل الرفع: {m}", stockInfo:"الأسطر: {a} · المواقع: {b}", stockRows:"الصفوف المقروءة من الملف: {n}", stockLoaded:"(تم التحميل)", stockSaved:"(محفوظ من آخر رفع)",
+  stockMissing:"أعمدة ناقصة: {m}\nالأعمدة الموجودة: {c}",
+  distTitle:"توزيع المواقع على عمال الجرد", dOne:"عامل واحد", dMany:"عدة عمال", dAuto:"تقسيم متساوٍ",
+  roundName:"اسم الجولة", acct:"حساب عامل الجرد", acctHelp:"اسم مستخدم مثل ahmed، أو حساب كامل مثل ahmed@cc.app",
+  locsLabel:"المواقع، موقع في كل سطر. يمكن استخدام * مثل 01-A-*", distribute:"توزيع",
+  bulkLabel:"الصق عمودين من الشيت: الحساب ثم الموقع", orFile:"أو ارفع ملفًا يحتوي على عمودي Account (أو Email) وLocation",
+  distributeAll:"توزيع الكل", template:"تحميل نموذج التوزيع",
+  autoAccts:"حسابات عمال الجرد، حساب في كل سطر", autoLocs:"المواقع (اختياري). اتركها فارغة لاستخدام كل مواقع ملف المخزون.", splitBtn:"تقسيم متساوٍ وتوزيع",
+  rounds:"الجولات", colRound:"الجولة", colCounters:"العمال", colDone:"المنتهي", colLeft:"المتبقي", pick:"فتح", refreshRounds:"تحديث",
+  noRounds:"لا توجد جولات بعد. (الجولات التي وُزّعت قبل هذا التحديث لا تظهر هنا، ويمكنك تصديرها بكتابة اسم الجولة أو بترك الجولة فارغة.)",
+  fillDist:"أكمل اسم الجولة وحساب العامل والمواقع.", noStock:"لم يتم تحميل ملف المخزون، لذلك ستُنشأ كل المواقع فارغة (بالصفر). هل تريد المتابعة؟",
+  confirmOne:"سيتم إنشاء {n} من المواقع للعامل {em}. هل تريد المتابعة؟", distributing:"جارٍ التوزيع...", distOk:"تم توزيع {n} من المواقع (منها {e} فارغة/صفر).", distFail:"فشل التوزيع: {m}",
+  noPairs:"لا توجد أزواج صالحة (حساب وموقع). تأكد أن كل سطر يحتوي على الاثنين.", needCols:"يجب أن يحتوي الملف على عمود باسم Email (أو Account) وعمود باسم Location.\nالأعمدة الموجودة: {c}",
+  confirmBulk:"سيتم توزيع {n} من المواقع على {m} من العمال. هل تريد المتابعة؟", distributingTo:"جارٍ التوزيع على {em}...", bulkOk:"تم توزيع {n} من المواقع على {m} من العمال (منها {e} فارغة/صفر).",
+  dupNote:"{n} من المواقع وردت لأكثر من عامل. تم اعتماد الأول فقط.", skipNote:"تم تخطي {n} من الصفوف لأن الحساب أو الموقع ناقص.",
+  colLocs:"المواقع", autoNeed:"أدخل اسم الجولة (بالأعلى) وحسابًا واحدًا على الأقل.", needStock:"حمّل ملف المخزون أولًا (تبويب رفع الملفات).", noLocs:"لا توجد مواقع للتوزيع.",
+  confirmAuto:"سيتم تقسيم {n} من المواقع على {m} من العمال (حوالي {b} لكل عامل). هل تريد المتابعة؟", autoOk:"تم توزيع {n} من المواقع.", colFrom:"من", colTo:"إلى",
+  tplOk:"تم تحميل النموذج: {n} من المواقع. اكتب الحساب بجانب كل موقع (اتركه فارغًا للتخطي) ثم ارفعه بالأعلى.", noXlsx:"لم يتم تحميل مكتبة Excel. تأكد من الاتصال أو استخدم CSV.",
+  resTitle:"متابعة التقدم والتصدير", roundField:"الجولة (اتركها فارغة عند التصدير لسحب كل الجولات)", filterAcct:"تصفية حسب العامل (اختياري)",
+  progress:"عرض التقدم", remainingBtn:"عرض المتبقي", colCounter:"العامل", total:"الإجمالي",
+  diffOnly:"الأسطر التي بها فرق فقط", exportXlsx:"تصدير Excel", exportCsv:"تصدير CSV",
+  dangerT:"منطقة الخطر", dangerH:"هذه الإجراءات تؤثر على جميع العمال في الجولة.", cancelRem:"إلغاء المواقع المتبقية", delRound:"حذف هذه الجولة", delAll:"حذف كل شيء",
+  pickRound:"اختر جولة من القائمة أو اكتب اسمها. التصدير فقط يقبل جولة فارغة.", counting:"جارٍ الحساب...",
+  noCounters:"لا يوجد عمال مسجلون لهذه الجولة. (الجولات التي وُزّعت قبل هذا التحديث قد لا يظهر لها ملخص. أعد توزيعها.)",
+  typeAcct:"اكتب حساب العامل في الحقل بالأعلى ثم اضغط عرض المتبقي.", fetching:"جارٍ الجلب...", remainingOn:"المتبقي لدى {em}: {n}", first500:"(أول 500)", finishedAll:"{em} أنهى كل مواقعه.",
+  confirmCancel:"سيتم إلغاء كل المواقع التي لم يتم جردها بعد في الجولة {r}{who}. ستختفي من عند العمال ولا تتأثر البيانات التي تم جردها. هل تريد المتابعة؟", forWho:" للعامل {em}",
+  cancelling:"تم إلغاء {n}...", cancelledOk:"تم إلغاء {n} من المواقع المتبقية.", pickRoundFirst:"اختر الجولة أولًا.", delWord:"حذف",
+  confirmWipeRound:"سيتم حذف الجولة «{r}» بالكامل (المجرود والمتبقي). اكتب: حذف", confirmWipeAll:"سيتم حذف كل الجولات وكل الجرد المسجل (ملف الأصناف لن يُحذف). اكتب: حذف",
+  deleting:"تم حذف {n}...", wipedRound:"تم حذف الجولة {r} ({n} من المواقع).", wipedAll:"تم حذف كل شيء ({n} من المستندات). ابدأ من جديد.",
+  exportInfo:"المواقع: {t} · الأسطر: {n}", exportXlsxInfo:"المواقع: {t}. ورقة Journal: {j} من الأسطر (أصناف المخزون).", exportAdded:"ورقة «Added - need setup»: {a} من الأسطر المضافة تحتاج إلى تجهيز باتش أو صنف في D365 قبل الجورنال.",
+  admins:"المشرفون", adminsHelp:"المشرفون يدخلون بحساب Google. المشرف الأساسي ثابت ولا يظهر هنا.", addAdmin:"إضافة مشرف (البريد الإلكتروني)", add:"إضافة", remove:"إزالة",
+  fullChip:"صلاحيات كاملة", stdChip:"عادي", accessLvl:"مستوى الصلاحية", roleStd:"عادي", roleFull:"صلاحيات كاملة",
+  fullHelp:"الصلاحيات الكاملة تشمل رفع الملفات وإدارة المشرفين. المشرف العادي يمكنه التوزيع وعرض النتائج فقط.",
+  noExtra:"لا يوجد مشرفون إضافيون بعد.", adminAdded:"تمت إضافة {e}. يدخل بنفس هذا البريد.", badEmail:"أدخل بريدًا إلكترونيًا صحيحًا.", confirmRemove:"هل تريد إزالة {e} من المشرفين؟"
+ }
+};
+let lang = "en";
+try{ if(localStorage.getItem("cc-lang") === "ar") lang = "ar"; }catch(e){}
+const t = (k, v) => { let s = (T[lang][k] ?? T.en[k] ?? k); if(v) for(const x in v) s = s.split("{"+x+"}").join(v[x]); return s; };
+
+/* ================= helpers ================= */
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const norm = s => String(s ?? "").trim();
 const lc = s => norm(s).toLowerCase();
-const ck = b => "c" + ([...String(b)].reduce((a,c) => (a*31 + c.charCodeAt(0)) >>> 0, 7) % 256);
-const mcache = new Map();
-async function masterLookup(code){
-  const id = ck(code);
-  if(!mcache.has(id)){ const sn = await getDoc(doc(db,"masterc",id)); mcache.set(id, sn.exists() ? (sn.data().d || []) : []); }
-  return mcache.get(id).find(x => x.b === code) || null;
-}
+const toEm = s => { const x = lc(s); return !x ? "" : (x.includes("@") ? x : x + "@cc.app"); };
+const code = s => `<span class="code" dir="ltr">${s}</span>`;
+const hh = s => [...String(s)].reduce((a,c) => (a*31 + c.charCodeAt(0)) >>> 0, 7) % 256;
+const ck = b => "c" + hh(b);
+const ik = i => "i" + hh(lc(i));
 const taskId = (round, loc) => (round + "__" + loc).replace(/[\/\s]/g, "_");
+const msgBox = (cls, txt) => `<div class="msg ${cls}">${esc(txt)}</div>`;
+const today = () => new Date().toISOString().slice(0,10);
+const svgGo = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`;
+const svgBack = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>`;
+const svgCam = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>`;
+const NOIMG = `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="64" height="64" fill="#F4EDE3"/><g fill="none" stroke="#7B5C58" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="18" width="32" height="28" rx="5"/><circle cx="26" cy="28" r="3"/><path d="M18 42l9-8 6 5 5-4 8 7"/></g></svg>`;
+function toast(m){
+  document.querySelectorAll(".toast").forEach(n => n.remove());
+  const d = document.createElement("div"); d.className = "toast"; d.setAttribute("role","status"); d.textContent = m;
+  document.body.appendChild(d); setTimeout(() => d.remove(), 2200);
+}
+const fade = el => { if(!el) return; el.classList.remove("fade"); void el.offsetWidth; el.classList.add("fade"); };
 
-/* ---------- الكاميرا (تثبيت يدوي) ---------- */
+/* ================= item master lookup + photos ================= */
+const mcache = new Map();
+async function masterLookup(c){
+  const id = ck(c);
+  if(!mcache.has(id)){ const sn = await getDoc(doc(db,"masterc",id)); mcache.set(id, sn.exists() ? (sn.data().d || []) : []); }
+  return mcache.get(id).find(x => x.b === c) || null;
+}
+const icache = new Map();
+function imgChunk(item){
+  const id = ik(item);
+  if(!icache.has(id)) icache.set(id, getDoc(doc(db,"imgc",id)).then(sn => {
+    const m = new Map(); if(sn.exists()) (sn.data().d || []).forEach(x => m.set(lc(x.i), x.u)); return m;
+  }).catch(() => new Map()));
+  return icache.get(id);
+}
+const imgUrl = async item => (await imgChunk(item)).get(lc(item)) || null;
+const sz = (u, w) => u + (u.includes("?") ? "&" : "?") + "width=" + w;
+function putImg(box, url, w){
+  const img = document.createElement("img");
+  img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.referrerPolicy = "no-referrer";
+  img.onload = () => img.classList.add("ok"); img.onerror = () => img.remove();
+  img.src = sz(url, w); box.appendChild(img);
+}
+let photosOn = true; try{ photosOn = localStorage.getItem("cc-photos") !== "0"; }catch(e){}
+async function hydrate(lines){
+  document.querySelectorAll(".thumb[data-i]").forEach(async b => {
+    const l = lines[+b.dataset.i]; if(!l || b.querySelector("img")) return;
+    const u = await imgUrl(l.item);
+    if(u && /^https:\/\//i.test(u) && b.isConnected && !b.querySelector("img")) putImg(b, u, 150);
+  });
+}
+async function openZoom(l){
+  closeZoom();
+  const m = document.createElement("div"); m.className = "modal"; m.setAttribute("role","dialog"); m.setAttribute("aria-modal","true");
+  m.innerHTML = `<div class="sheet"><div class="pic">${NOIMG}</div><div class="cap"><b>${code(esc(l.item))}</b><div class="sub" dir="ltr" style="text-align:start">${esc(l.desc)}</div><div id="zn"></div></div><button class="btn pri block" id="zc">${t("close")}</button></div>`;
+  m.addEventListener("click", e => { if(e.target === m) closeZoom(); });
+  document.body.appendChild(m); m.querySelector("#zc").onclick = closeZoom; m.querySelector("#zc").focus();
+  const u = await imgUrl(l.item);
+  if(!m.isConnected) return;
+  if(u && /^https:\/\//i.test(u)) putImg(m.querySelector(".pic"), u, 560);
+  else m.querySelector("#zn").innerHTML = `<span class="chip soft">${t("noImg")}</span>`;
+}
+function closeZoom(){ document.querySelectorAll(".modal").forEach(n => n.remove()); }
+document.addEventListener("keydown", e => { if(e.key === "Escape") closeZoom(); });
+
+/* ================= camera ================= */
 let scanner = null, camTimer = null;
 function scan(cb){
-  const MSG = "وجّه الكاميرا على الباركود وثبّت إيدك";
+  const MSG = t("camMsg");
   let cand = null, seen = {t:"", n:0}, lastSeen = 0;
+  $("#camOk").textContent = t("camOk"); $("#camClose").textContent = t("camClose");
   $("#cam").style.display = "flex"; $("#camTxt").textContent = MSG; $("#camOk").disabled = true;
   const reset = () => { cand = null; $("#camOk").disabled = true; $("#camTxt").textContent = MSG; };
   const F = Html5QrcodeSupportedFormats;
@@ -94,16 +401,16 @@ function scan(cb){
       lastSeen = Date.now();
       if(txt === seen.t) seen.n++; else { seen = {t:txt, n:1}; if(cand) reset(); }
       if(seen.n >= 3 && cand !== txt){ cand = txt; $("#camTxt").textContent = txt; $("#camOk").disabled = false; if(navigator.vibrate) navigator.vibrate(60); }
-    }, () => {}).catch(e => { stopCam(); alert("الكاميرا مش شغالة: " + e); });
+    }, () => {}).catch(e => { stopCam(); alert(t("camFail") + e); });
 }
 function stopCam(){
   clearInterval(camTimer); camTimer = null;
   $("#cam").style.display = "none";
-  if(scanner){ const sc = scanner; scanner = null; sc.stop().catch(()=>{}).finally(()=>{ try{ sc.clear(); }catch(e){} }); }
+  if(scanner){ const sc = scanner; scanner = null; sc.stop().catch(()=>{}).finally(() => { try{ sc.clear(); }catch(e){} }); }
 }
 $("#camClose").onclick = stopCam;
 
-/* ---------- CSV ---------- */
+/* ================= files ================= */
 function parseCSV(text){
   const rows = []; let r = [], f = "", q = false;
   for(let i=0;i<text.length;i++){
@@ -115,15 +422,15 @@ function parseCSV(text){
     else f+=c;
   }
   r.push(f); if(r.some(x=>x!=="")) rows.push(r);
+  if(!rows.length) return [];
   const head = rows.shift().map(h => lc(h));
-  return rows.map(row => { const o = {}; head.forEach((h,i)=>o[h]=norm(row[i])); return o; });
+  return rows.map(row => { const o = {}; head.forEach((h,i) => o[h] = norm(row[i])); return o; });
 }
 const readFile = f => new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsText(f); });
-
 const readBuf = f => new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsArrayBuffer(f); });
 async function parseFile(f){
   if(/\.xlsx?$/i.test(f.name)){
-    if(typeof XLSX === "undefined") throw new Error("مكتبة الإكسيل ما اتحمّلتش. جرّب CSV أو تأكد من النت.");
+    if(typeof XLSX === "undefined") throw new Error(t("noXlsx"));
     const wb = XLSX.read(await readBuf(f), {type:"array", cellNF:true});
     const ws = wb.Sheets[wb.SheetNames[0]];
     if(!ws || !ws["!ref"]) return [];
@@ -142,373 +449,553 @@ async function parseFile(f){
       }
       if(row.some(x => x !== "")) rows.push(row);
     }
+    if(!rows.length) return [];
     const head = rows.shift().map(h => lc(h));
     return rows.map(row => { const o = {}; head.forEach((h,i) => o[h] = row[i]); return o; });
   }
   return parseCSV(await readFile(f));
 }
-function csvOut(rows){ return rows.map(r => r.map(v => '"' + String(v ?? "").replace(/"/g,'""') + '"').join(",")).join("\n"); }
+const csvOut = rows => rows.map(r => r.map(v => '"' + String(v ?? "").replace(/"/g,'""') + '"').join(",")).join("\n");
 function download(name, text){ const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff"+text],{type:"text/csv"})); a.download = name; a.click(); }
 
-/* ---------- تخزين محلي للستوك ---------- */
 const idbOpen = () => new Promise((res,rej) => { const r = indexedDB.open("cc",1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 const idbSet = async (k,v) => { const d = await idbOpen(); return new Promise((res,rej) => { const tx = d.transaction("kv","readwrite"); tx.objectStore("kv").put(v,k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); };
 const idbGet = async k => { const d = await idbOpen(); return new Promise((res,rej) => { const q = d.transaction("kv").objectStore("kv").get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); };
 
-/* ---------- دخول ---------- */
+/* ================= auth + shell ================= */
+let user = null, isAdmin = false, isFull = false;
+const S = {atab:"upload", dtab:"one", lvl:"std"};
+const C = {loaded:false, tasks:[], done:0};
+
+function headerUser(){
+  $("#who").textContent = user ? (user.email || "").replace(/@cc\.app$/i, "") : "";
+  $("#outb").hidden = !user; $("#outb").textContent = t("logout");
+}
+function applyLang(){
+  document.documentElement.lang = lang; document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  document.title = t("appTitle"); $("#ttl").textContent = t("appTitle");
+  $("#bEn").setAttribute("aria-pressed", lang === "en"); $("#bAr").setAttribute("aria-pressed", lang === "ar");
+  headerUser();
+}
+function setLang(l){ lang = l; try{ localStorage.setItem("cc-lang", l); }catch(e){} applyLang(); closeZoom(); user ? route() : login(); }
+$("#bEn").onclick = () => setLang("en"); $("#bAr").onclick = () => setLang("ar");
+$("#outb").onclick = () => signOut(auth);
+applyLang();
+
 onAuthStateChanged(auth, async u => {
-  user = u; isAdmin = false;
-  if(u){ try{ await getDoc(doc(db,"config","admins")); isAdmin = true; }catch(e){ isAdmin = false; } }
-  $("#who").innerHTML = u ? `${esc((u.email || "").replace(/@cc\.app$/i,""))} <button class="sec" style="color:#fff;border-color:#fff;padding:4px 8px" id="out">خروج</button>` : "";
-  if(u) $("#out").onclick = () => signOut(auth);
+  user = u; isAdmin = false; isFull = false; C.loaded = false; C.tasks = []; C.done = 0;
+  if(u){
+    try{ await getDoc(doc(db,"config","admins")); isAdmin = true; }catch(e){}
+    if(isAdmin){ try{ await getDoc(doc(db,"fullcheck","x")); isFull = true; }catch(e){} }
+  }
+  headerUser();
   u ? route() : login();
 });
+
 function login(){
-  A.innerHTML = `<div class="card"><b>دخول العدّاد</b>
-    <label>اسم المستخدم</label><input id="un" autocomplete="username" autocapitalize="none" placeholder="username">
-    <label>الباسورد</label><input id="pw" type="password" autocomplete="current-password">
-    <button id="pl" style="margin-top:10px;width:100%">دخول</button></div>
-    <div class="card"><b>دخول الأدمن</b><p><small>بحساب Google</small></p><button class="sec" id="g" style="width:100%">دخول بـ Google</button></div>
-    <div id="e"></div>`;
-  const showErr = m => $("#e").innerHTML = `<div class="msg err">${esc(m)}</div>`;
+  stopCam();
+  A.innerHTML = `<div id="v"><div class="card"><h1>${t("signinTitle")}</h1><p class="sub" style="margin:4px 0 0">${t("signinSub")}</p>
+    <label for="un">${t("username")}</label><input id="un" autocomplete="username" autocapitalize="none" autocorrect="off">
+    <label for="pw">${t("password")}</label><input id="pw" type="password" autocomplete="current-password">
+    <button class="btn pri block" id="pl">${t("signin")}</button><div id="e"></div></div>
+    <div class="card"><h2>${t("forAdmins")}</h2><p class="sub" style="margin:4px 0 0">${t("adminHint")}</p>
+    <button class="btn sec block" id="g">${t("googleBtn")}</button><div id="e2"></div></div></div>`;
+  fade($("#v"));
   const pwLogin = () => {
     const u = lc($("#un").value), p = $("#pw").value;
-    if(!u || !p){ showErr("اكتب اسم المستخدم والباسورد"); return; }
+    if(!u || !p){ $("#e").innerHTML = msgBox("warn", t("fillBoth")); return; }
     const em = u.includes("@") ? u : u + "@cc.app";
     $("#pl").disabled = true;
     signInWithEmailAndPassword(auth, em, p).catch(e => {
       $("#pl").disabled = false;
-      showErr(/invalid-credential|wrong-password|user-not-found|invalid-email/.test(e.code || "") ? "اسم المستخدم أو الباسورد غلط" : e.message);
+      $("#e").innerHTML = msgBox("err", /invalid-credential|wrong-password|user-not-found|invalid-email/.test(e.code || "") ? t("wrongCreds") : e.message);
     });
   };
   $("#pl").onclick = pwLogin;
   $("#pw").addEventListener("keydown", e => { if(e.key === "Enter") pwLogin(); });
-  $("#g").onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(e => showErr(e.message));
+  $("#g").onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(e => $("#e2").innerHTML = msgBox("err", e.message));
 }
 const navigate = h => { if(location.hash === h) route(); else location.hash = h; };
 window.addEventListener("hashchange", () => route());
 function shell(){
+  const h = location.hash || "";
   if(isAdmin){
-    A.innerHTML = `<div class="row"><button id="m1">العدّاد</button><button class="sec" id="m2">الأدمن</button></div><div id="v"></div>`;
+    const onAdmin = h === "#/admin" || h === "";
+    A.innerHTML = `<div class="seg" role="group"><button type="button" id="m1" aria-pressed="${!onAdmin}">${t("navCount")}</button><button type="button" id="m2" aria-pressed="${onAdmin}">${t("navAdmin")}</button></div><div id="v"></div>`;
     $("#m1").onclick = () => navigate("#/"); $("#m2").onclick = () => navigate("#/admin");
   } else A.innerHTML = `<div id="v"></div>`;
 }
+const view = (h, anim = true) => { const v = $("#v") || A; v.innerHTML = h; if(anim) fade(v); return v; };
 async function route(){
   if(!user) return;
-  stopCam(); shell();
+  stopCam(); closeZoom(); shell();
   const h = location.hash || (isAdmin ? "#/admin" : "#/");
   try{
     if(h.startsWith("#/task/")) await loadTask(decodeURIComponent(h.slice(7)));
     else if(h === "#/admin" && isAdmin) adminView();
     else await myTasks();
   }catch(e){
-    view(`<div class="msg err">${esc(e.message)}</div><button id="rb">رجوع للقايمة</button>`);
+    view(`${msgBox("err", e.message)}<button class="btn sec" id="rb">${t("back")}</button>`);
     $("#rb").onclick = () => navigate("#/");
   }
 }
-async function loadTask(id){
-  view(`<div class="card">بحمّل...</div>`);
-  const sn = await getDoc(doc(db,"tasks",id));
-  if(!sn.exists()){ view(`<div class="msg err">اللوكيشن ده مش موجود.</div><button id="rb">رجوع</button>`); $("#rb").onclick = () => navigate("#/"); return; }
-  const t = {id:sn.id, ...sn.data()};
-  if(t.status === "done"){ view(`<div class="msg warn">اللوكيشن ${esc(t.location)} اتجرد قبل كده ومش محتاج جرد تاني.</div><button id="rb">رجوع للقايمة</button>`); $("#rb").onclick = () => navigate("#/"); return; }
-  openTask(t);
-}
-const view = h => { const v = $("#v") || A; v.innerHTML = h; return v; };
 
-/* ---------- العدّاد: قايمة اللوكيشنات ---------- */
-async function myTasks(){
-  view(`<div class="card">بحمّل...</div>`);
+/* ================= counter: list ================= */
+async function loadMine(){
   const em = lc(user.email);
   const snap = await getDocs(query(collection(db,"tasks"), where("assignedTo","==",em), where("status","==","open")));
   let done = 0;
   try{ done = (await getCountFromServer(query(collection(db,"tasks"), where("assignedTo","==",em), where("status","==","done")))).data().count; }catch(e){}
-  const t = snap.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b)=>a.location.localeCompare(b.location));
+  C.tasks = snap.docs.map(d => ({id:d.id, ...d.data()})).filter(x => x.lines); C.done = done; C.loaded = true;
+}
+async function myTasks(force){
+  if(force || !C.loaded){ view(`<div class="card">${t("loading")}</div>`); await loadMine(); }
+  const tasks = C.tasks.slice().sort((a,b) => a.location.localeCompare(b.location, undefined, {numeric:true}));
   const groups = {};
-  t.forEach(x => { const r = x.round || "-"; const g = groups[r] = groups[r] || {at:"", list:[]}; g.list.push(x); if((x.assignedAt || "") > g.at) g.at = x.assignedAt || ""; });
+  tasks.forEach(x => { const r = x.round || "-"; const g = groups[r] = groups[r] || {at:"", list:[]}; g.list.push(x); if((x.assignedAt || "") > g.at) g.at = x.assignedAt || ""; });
   const order = Object.entries(groups).sort((a,b) => b[1].at.localeCompare(a[1].at));
-  const card = x => `<div class="card row"><div><b>${esc(x.location)}</b><br><small>${x.lines.length ? x.lines.length+" سطر" : "لوكيشن فاضي (زيرو)"}${x.lines.some(l => l.counted !== null) ? " - فيه كميات محفوظة" : ""}</small></div><button data-id="${esc(x.id)}">ابدأ</button></div>`;
-  view(`<div class="card row"><div><b>اللوكيشنات المتبقية (${t.length})</b><br><small>خلّصت ${done} لوكيشن</small></div><button class="sec" id="rf">تحديث</button></div>` +
-    (order.map(([r,g]) => `<div class="card"><b>جولة: ${esc(r)}</b> <span class="tag">${g.list.length} لوكيشن</span>${g.at ? `<br><small>اتوزّعت: ${esc(g.at.slice(0,16).replace("T"," "))}</small>` : ""}</div>` + g.list.map(card).join("")).join("") || `<div class="card">مفيش لوكيشنات متبقية عليك.</div>`));
-  $("#rf").onclick = myTasks;
-  document.querySelectorAll("button[data-id]").forEach(b => b.onclick = () => navigate("#/task/" + encodeURIComponent(b.dataset.id)));
+  let h = `<div class="stats"><div class="card stat"><b>${tasks.length}</b><span>${t("leftLbl")}</span></div><div class="card stat"><b>${C.done}</b><span>${t("countedLbl")}</span></div></div>
+    <div><button class="btn sec sm" id="rf">${t("refresh")}</button></div>`;
+  if(!tasks.length) h += `<div class="card">${t("noneLeft")}</div>`;
+  order.forEach(([r,g]) => {
+    h += `<div class="rd"><span class="chip soft">${t("round",{r:code(esc(r))})}</span>${g.at ? `<span class="sub">${t("assigned",{d:code(esc(g.at.slice(0,16).replace("T"," ")))})}</span>` : ""}</div>`;
+    g.list.forEach(x => {
+      const saved = x.lines.some(l => l.counted !== null);
+      const sub = (x.lines.length ? t("nLines",{n:x.lines.length}) : t("emptyLoc")) + (saved ? " · " + t("savedQty") : "");
+      h += `<button class="loc" data-id="${esc(x.id)}"><span class="info"><span class="big">${code(esc(x.location))}</span><br><span class="sub">${sub}</span></span><span class="go">${svgGo}</span></button>`;
+    });
+  });
+  view(h);
+  $("#rf").onclick = () => myTasks(true);
+  document.querySelectorAll("button.loc").forEach(b => b.onclick = () => navigate("#/task/" + encodeURIComponent(b.dataset.id)));
+}
+async function loadTask(id){
+  let tk = C.tasks.find(x => x.id === id);
+  if(!tk){
+    view(`<div class="card">${t("loading")}</div>`);
+    const sn = await getDoc(doc(db,"tasks",id));
+    if(!sn.exists()){ view(`${msgBox("err", t("taskMissing"))}<button class="btn sec" id="rb">${t("back")}</button>`); $("#rb").onclick = () => navigate("#/"); return; }
+    tk = {id:sn.id, ...sn.data()};
+    if(tk.status === "done"){ view(`${msgBox("warn", t("taskDone",{loc:tk.location}))}<button class="btn sec" id="rb">${t("back")}</button>`); $("#rb").onclick = () => navigate("#/"); return; }
+    if(tk.assignedTo === lc(user.email)) C.tasks.push(tk);
+  }
+  openTask(tk);
 }
 
-/* ---------- العدّاد: جرد لوكيشن ---------- */
-function openTask(t){
-  const key = "draft:" + t.id;
-  const draft = JSON.parse(localStorage.getItem(key) || "null");
-  if(draft && !Array.isArray(draft) && draft.at === (t.assignedAt || "")){ t.lines = draft.lines; }
-  let unlocked = localStorage.getItem("unl:" + t.id) === (t.assignedAt || "1");
-  const save = () => localStorage.setItem(key, JSON.stringify({at:t.assignedAt || "", lines:t.lines}));
+/* ================= counter: location ================= */
+function openTask(tk){
+  const key = "draft:" + tk.id;
+  let draft = null; try{ draft = JSON.parse(localStorage.getItem(key) || "null"); }catch(e){}
+  if(draft && !Array.isArray(draft) && draft.at === (tk.assignedAt || "")) tk.lines = draft.lines;
+  let unlocked = false; try{ unlocked = localStorage.getItem("unl:" + tk.id) === (tk.assignedAt || "1"); }catch(e){}
+  const save = () => { try{ localStorage.setItem(key, JSON.stringify({at:tk.assignedAt || "", lines:tk.lines})); }catch(e){} };
+  let hitNote = "", lastHit = [], anim = true;
+  const countedN = () => tk.lines.filter(l => l.counted !== null).length;
+  const updateCount = () => {
+    const n = tk.lines.length, c = countedN(), a = $("#cnt"), b = $("#cbar");
+    if(a) a.textContent = t("linesCounted",{c,n}); if(b && n) b.style.width = Math.round(100*c/n) + "%";
+  };
 
-  function render(hit){
-    view(`
-    <div class="card"><b>${esc(t.location)}</b> <span class="tag">${unlocked ? "مفتوح" : "مقفول"}</span>
-      ${unlocked ? "" : `<label>اسكان باركود اللوكيشن للتأكيد</label><div class="row"><input id="loc" placeholder="اللوكيشن"><button id="locScan">📷</button></div><button id="locOk" style="margin-top:8px">تأكيد</button><div id="le"></div>`}
-    </div>
-    ${unlocked ? `
-    <div class="card"><label>اسكان الصنف (باركود أو رقم الصنف)</label>
-      <div class="row"><input id="it" placeholder="الصنف"><button id="itScan">📷</button><button id="itOk">بحث</button></div><button class="sec" id="addItem" style="margin-top:8px">＋ إضافة صنف جديد</button><div id="ie"></div></div>
-    <div class="card" id="lines">${t.lines.map((l,i)=>`
-      <div class="line ${hit&&hit.includes(i)?"hit":""}" id="L${i}">
-        <div><b>${esc(l.item)}</b> ${l.source==="added"?'<span class="tag">مضاف</span>':""}<small>${esc(l.desc)}</small><small>باتش: ${esc(l.batch)} ${l.lp?"| LP: "+esc(l.lp):""}</small></div>
-        <input type="number" inputmode="decimal" min="0" step="any" data-i="${i}" value="${l.counted ?? ""}" placeholder="الكمية">
-      </div>`).join("") || "<small>لوكيشن فاضي. لو لقيت صنف، اسكانه وأضفه.</small>"}</div>
-    <div class="row"><button class="ok" id="fin">إنهاء اللوكيشن</button><button class="sec" id="sv">حفظ مؤقت</button><button class="sec" id="back">رجوع</button></div>` : `<button class="sec" id="back">رجوع</button>`}`);
-    $("#back").onclick = async () => { await saveServer(false); navigate("#/"); };
-    if(!unlocked){
-      const check = v => { if(lc(v) === lc(t.location)){ unlocked = true; localStorage.setItem("unl:" + t.id, t.assignedAt || "1"); render(); } else $("#le").innerHTML = `<div class="msg err">ده مش اللوكيشن المطلوب (${esc(v)})</div>`; };
-      $("#locScan").onclick = () => scan(check);
-      $("#locOk").onclick = () => check($("#loc").value);
-      return;
-    }
-    document.querySelectorAll("input[data-i]").forEach(inp => inp.onchange = () => {
-      const v = inp.value; t.lines[+inp.dataset.i].counted = v === "" ? null : Number(v); save();
-    });
-    $("#itScan").onclick = () => scan(handleItem);
-    $("#itOk").onclick = () => handleItem($("#it").value);
-    $("#addItem").onclick = () => {
-      $("#ie").innerHTML = `<div class="card"><label>باركود الصنف الجديد (أو كوده)</label><div class="row"><input id="ab" placeholder="الباركود"><button id="abScan">📷</button><button id="abOk">تم</button></div></div>`;
-      const go = async raw => {
-        raw = norm(raw); if(!raw) return;
-        let item = raw, desc = "";
-        try{ const m = await masterLookup(raw); if(m){ item = m.i; desc = m.d; } }catch(e){}
-        showAdd(item, desc, "");
-      };
-      $("#abScan").onclick = () => scan(go);
-      $("#abOk").onclick = () => go($("#ab").value);
-    };
-    $("#fin").onclick = finish;
-    $("#sv").onclick = () => saveServer(true);
+  function lineHtml(l,i,hit){
+    const th = photosOn ? `<button class="thumb" type="button" data-i="${i}" aria-label="${t("tapZoom")}">${NOIMG}</button>` : "";
+    return `<div class="line ${hit && hit.includes(i) ? "hit" : ""}" id="L${i}"><div class="lh">${th}<div class="li"><b>${code(esc(l.item))}</b> ${l.source === "added" ? `<span class="chip lime">${t("added")}</span>` : ""}
+      <small dir="ltr" style="text-align:start">${esc(l.desc)}</small><small>${t("batch")}: ${code(esc(l.batch))}${l.lp ? " · LP: " + code(esc(l.lp)) : ""}</small></div></div>
+      <div class="stepq"><button type="button" data-s="-1" data-i="${i}" aria-label="${t("dec")}">−</button>
+      <input type="number" inputmode="decimal" min="0" step="any" data-i="${i}" value="${l.counted ?? ""}" placeholder="0" aria-label="${t("qty")}">
+      <button type="button" data-s="1" data-i="${i}" aria-label="${t("inc")}">+</button></div></div>`;
   }
 
-  function showAdd(item, desc, msg){
+  function render(hit){
+    lastHit = hit || [];
+    if(!unlocked){
+      view(`<div><button class="link" id="back">${svgBack}${t("back")}</button></div>
+        <div class="card hero"><span class="chip">${t("lockTitle")}</span><div class="big">${code(esc(tk.location))}</div><p>${t("lockHelp")}</p></div>
+        <div class="card"><label for="loc" style="margin-top:0">${t("locCode")}</label>
+          <div class="row"><input id="loc" autocomplete="off" autocapitalize="none"><button class="btn sec icon" id="locScan" type="button" aria-label="${t("scanBtn")}">${svgCam}</button></div>
+          <div id="le"></div><button class="btn pri block" id="locOk">${t("confirm")}</button></div>`, anim); anim = false;
+      $("#back").onclick = async () => { await saveServer(false); navigate("#/"); };
+      const check = v => {
+        if(lc(v) === lc(tk.location)){ unlocked = true; anim = true; try{ localStorage.setItem("unl:" + tk.id, tk.assignedAt || "1"); }catch(e){} render(); }
+        else $("#le").innerHTML = msgBox("warn", t("wrongLoc",{v}));
+      };
+      $("#locScan").onclick = () => scan(v => { $("#loc").value = v; check(v); });
+      $("#locOk").onclick = () => check($("#loc").value);
+      $("#loc").addEventListener("keydown", e => { if(e.key === "Enter") check($("#loc").value); });
+      return;
+    }
+    const n = tk.lines.length, c = countedN();
+    view(`<div><button class="link" id="back">${svgBack}${t("back")}</button></div>
+      <div class="card"><div class="row" style="justify-content:space-between"><h1>${code(esc(tk.location))}</h1><span class="chip lime">${t("openLbl")}</span></div>
+        ${n ? `<div class="sub" style="margin-top:6px" id="cnt">${t("linesCounted",{c,n})}</div><div class="bar" style="margin-top:8px"><i id="cbar" style="width:${Math.round(100*c/n)}%"></i></div>` : ""}
+        <div style="margin-top:10px"><button class="btn sec sm" id="phb" type="button">${photosOn ? t("photosOn") : t("photosOff")}</button></div></div>
+      <div class="card"><h2>${t("findItem")}</h2><p class="sub" style="margin:2px 0 0">${t("findHelp")}</p>
+        <div class="row" style="margin-top:12px"><input id="it" placeholder="${t("itemPh")}" autocomplete="off" autocapitalize="none"><button class="btn sec icon" id="itScan" type="button" aria-label="${t("findItem")}">${svgCam}</button></div>
+        <div class="row wrapx" style="margin-top:10px"><button class="btn pri" id="itOk">${t("search")}</button><button class="btn sec" id="addItem" type="button">${t("addItem")}</button></div>
+        <div id="ie">${hitNote}</div></div>
+      <div class="card" id="lines">${tk.lines.map((l,i) => lineHtml(l,i,hit)).join("") || `<div class="sub">${t("emptyLines")}</div>`}</div>
+      <div class="dock"><button class="btn sec" id="sv">${t("saveDraft")}</button><button class="btn pri" id="fin">${t("finish")}</button></div>`, anim); anim = false;
+    $("#back").onclick = async () => { await saveServer(false); navigate("#/"); };
+    $("#phb").onclick = () => { photosOn = !photosOn; try{ localStorage.setItem("cc-photos", photosOn ? "1" : "0"); }catch(e){} render(lastHit); };
+    document.querySelectorAll(".stepq input").forEach(inp => inp.oninput = () => {
+      const v = inp.value; tk.lines[+inp.dataset.i].counted = v === "" ? null : Number(v); save(); updateCount();
+    });
+    document.querySelectorAll(".stepq button").forEach(b => b.onclick = () => {
+      const i = +b.dataset.i, cur = tk.lines[i].counted, nv = Math.max(0, Math.round(((cur ?? 0) + (+b.dataset.s)) * 1000) / 1000);
+      tk.lines[i].counted = nv; b.closest(".line").querySelector("input").value = nv; save(); updateCount();
+    });
+    document.querySelectorAll(".thumb[data-i]").forEach(b => b.onclick = () => openZoom(tk.lines[+b.dataset.i]));
+    if(photosOn) hydrate(tk.lines);
+    $("#itScan").onclick = () => scan(handleItem);
+    $("#itOk").onclick = () => handleItem($("#it").value);
+    $("#it").addEventListener("keydown", e => { if(e.key === "Enter") handleItem($("#it").value); });
+    $("#addItem").onclick = () => {
+      $("#ie").innerHTML = `<div class="sp"></div><label style="margin-top:6px">${t("addCode")}</label><div class="row"><input id="ab" autocomplete="off"><button class="btn sec icon" id="abScan" type="button" aria-label="${t("scanBtn")}">${svgCam}</button><button class="btn pri" id="abOk">${t("search")}</button></div>`;
+      const go = async raw => {
+        raw = norm(raw); if(!raw) return;
+        let item = raw, desc = "", found = false;
+        try{ const m = await masterLookup(raw); if(m){ item = m.i; desc = m.d; found = true; } }catch(e){}
+        showAdd(item, desc, found);
+      };
+      $("#abScan").onclick = () => scan(go); $("#abOk").onclick = () => go($("#ab").value);
+    };
+    $("#fin").onclick = finish; $("#sv").onclick = () => saveServer(true);
+  }
+
+  function showAdd(item, desc, found){
     const base = ["Available","Damaged","Expired"];
-    const sts = base.concat([...new Set(t.lines.map(l => l.status).filter(Boolean))].filter(x => !base.includes(x)));
-    $("#ie").innerHTML = `${msg || ""}
-      <div class="card"><b>${esc(item)}</b><br><small>${esc(desc || "مش موجود في الماستر")}</small>
-      ${desc ? "" : `<label>اسم الصنف (اختياري)</label><input id="nd">`}
-      <label>الباتش</label><input id="nb">
-      <label>الحالة</label><select id="ns">${sts.map(x => `<option>${esc(x)}</option>`).join("")}</select>
-      <label>رقم البالتة (License plate)</label><div class="row"><input id="nl" placeholder="اسكان أو اكتب"><button id="nlScan">📷</button></div>
-      <label>الكمية</label><input id="nq" type="number" inputmode="decimal" min="0" step="any">
-      <button id="add" style="margin-top:8px">إضافة</button></div>`;
+    const sts = base.concat([...new Set(tk.lines.map(l => l.status).filter(Boolean))].filter(x => !base.includes(x)));
+    $("#ie").innerHTML = `<div class="sp"></div><div class="card" style="background:var(--field)"><b>${code(esc(item))}</b><div class="sub">${esc(desc || t("notInMaster"))}</div>
+      ${desc ? "" : `<label>${t("itemName")}</label><input id="nd">`}
+      <label>${t("batch")}</label><input id="nb" autocomplete="off">
+      <label>${t("status")}</label><select id="ns">${sts.map(x => `<option>${esc(x)}</option>`).join("")}</select>
+      <label>${t("lp")}</label><div class="row"><input id="nl" placeholder="${t("lpPh")}" autocomplete="off"><button class="btn sec icon" id="nlScan" type="button" aria-label="${t("scanBtn")}">${svgCam}</button></div>
+      <label>${t("qty")}</label><input id="nq" type="number" inputmode="decimal" min="0" step="any">
+      <div id="ne"></div><button class="btn pri block" id="add">${t("addBtn")}</button></div>`;
     $("#nlScan").onclick = () => scan(v => { $("#nl").value = v; });
     $("#add").onclick = () => {
       const b = norm($("#nb").value), q = $("#nq").value;
-      if(!b || q === ""){ alert("اكتب الباتش والكمية"); return; }
+      if(!b || q === ""){ $("#ne").innerHTML = msgBox("warn", t("needBQ")); return; }
       const d = desc || (($("#nd") && $("#nd").value) || "");
-      t.lines.push({item, desc:d, batch:b, status:$("#ns").value, lp:norm($("#nl").value), expected:0, counted:Number(q), source:"added"}); save(); render();
+      tk.lines.push({item, desc:d, batch:b, status:$("#ns").value, lp:norm($("#nl").value), expected:0, counted:Number(q), source:"added"}); save(); render();
     };
   }
   async function handleItem(raw){
     raw = norm(raw); if(!raw) return;
     let item = raw, desc = "";
     try{ const m = await masterLookup(raw); if(m){ item = m.i; desc = m.d; } }catch(e){}
-    const idx = t.lines.map((l,i)=>[l,i]).filter(([l]) => lc(l.item) === lc(item)).map(([,i])=>i);
+    const idx = tk.lines.map((l,i) => [l,i]).filter(([l]) => lc(l.item) === lc(item)).map(([,i]) => i);
     if(idx.length){
+      hitNote = idx.length > 1 ? msgBox("warn", t("multiBatch")) : "";
       render(idx);
-      const el = $("#L"+idx[0]); el.scrollIntoView({block:"center"}); el.querySelector("input").focus();
-      $("#ie").innerHTML = (idx.length > 1 ? `<div class="msg warn">الصنف ده على ${idx.length} باتشات. اكتب كمية لكل باتش (اللي مش موجود سيبه، هيتصفّر).</div>` : "") +
-        `<button class="sec" id="more">الباتش مش في القايمة؟ أضفه</button>`;
-      $("#more").onclick = () => showAdd(item, desc, "");
+      const el = $("#L" + idx[0]); if(el){ el.scrollIntoView({block:"center"}); el.querySelector("input").focus({preventScroll:true}); }
     } else {
-      showAdd(item, desc, `<div class="msg err">الصنف ده مش على اللوكيشن.</div>`);
+      hitNote = ""; render();
+      $("#ie").innerHTML = msgBox("warn", t("notOnLoc"));
     }
   }
 
   const saveServer = async verbose => {
-    if(!t.lines.some(l => l.counted !== null)){ if(verbose) alert("مفيش كميات تتحفظ لسه"); return; }
+    if(!tk.lines.some(l => l.counted !== null)){ if(verbose) toast(t("noQtyYet")); return; }
     try{
-      await setDoc(doc(db,"tasks",t.id), {round:t.round, location:t.location, assignedTo:t.assignedTo, assignedAt:t.assignedAt || null, status:"open", lines:t.lines});
-      if(verbose) alert("اتحفظ على السيرفر ✔");
-    }catch(e){ if(verbose) alert("فشل الحفظ: " + e.message); }
+      await setDoc(doc(db,"tasks",tk.id), {round:tk.round, location:tk.location, assignedTo:tk.assignedTo, assignedAt:tk.assignedAt || null, status:"open", lines:tk.lines});
+      if(verbose) toast(t("toastDraft"));
+    }catch(e){ if(verbose) toast(t("saveFail",{m:e.message})); }
   };
   async function finish(){
-    const pending = t.lines.filter(l => l.counted === null).length;
-    if(!confirm(pending ? `${pending} سطر ما اتعدّش وهيتسجّل صفر. تكمّل؟` : "تأكيد إنهاء اللوكيشن؟")) return;
-    t.lines.forEach(l => { if(l.counted === null) l.counted = 0; });
+    const pending = tk.lines.filter(l => l.counted === null).length;
+    if(!confirm(pending ? t("finishPending",{n:pending}) : t("finishAsk"))) return;
+    tk.lines.forEach(l => { if(l.counted === null) l.counted = 0; });
     try{
-      await setDoc(doc(db,"tasks",t.id), {round:t.round, location:t.location, assignedTo:t.assignedTo, assignedAt:t.assignedAt || null, status:"done", lines:t.lines, countedBy:lc(user.email), countedAt:new Date().toISOString()});
-      localStorage.removeItem(key); localStorage.removeItem("unl:" + t.id); navigate("#/");
-    }catch(e){ alert("فشل الحفظ: " + e.message + "\nالداتا محفوظة على الموبايل، جرّب تاني."); }
+      await setDoc(doc(db,"tasks",tk.id), {round:tk.round, location:tk.location, assignedTo:tk.assignedTo, assignedAt:tk.assignedAt || null, status:"done", lines:tk.lines, countedBy:lc(user.email), countedAt:new Date().toISOString()});
+      try{ localStorage.removeItem(key); localStorage.removeItem("unl:" + tk.id); }catch(e){}
+      C.tasks = C.tasks.filter(x => x.id !== tk.id); C.done++;
+      navigate("#/"); toast(t("toastSaved"));
+    }catch(e){ alert(t("finishFail",{m:e.message})); }
   }
   render();
 }
 
-/* ---------- الأدمن ---------- */
+/* ================= admin ================= */
 let stock = [];
-function adminView(){
-  view(`
-  <div class="card"><b>1) الماستر</b> <small>(Bar code, Item number, Description)</small>
-    <input type="file" id="fm" accept=".xlsx,.xls,.csv,.tsv,.txt"><button id="bm" style="margin-top:8px">رفع الماستر</button><div id="rm"></div></div>
-  <div class="card"><b>2) الستوك</b> <small>(Item number, Product name, Batch number, Location, Inventory status, License plate, Physical inventory)</small>
-    <input type="file" id="fs" accept=".xlsx,.xls,.csv,.tsv,.txt"><div id="rs"></div></div>
-  <div class="card"><b>3) توزيع لوكيشنات على عدّاد واحد</b>
-    <label>اسم الجولة (Round) — بيستخدم لكل التوزيعات والنتايج</label><input id="rd" value="${new Date().toISOString().slice(0,10)}">
-    <label>إيميل العدّاد</label><input id="em" type="email">
-    <label>اللوكيشنات (واحد في السطر. ممكن بادئة بنجمة زي 01-A-*)</label><textarea id="lo" rows="5"></textarea>
-    <button id="as" style="margin-top:8px">وزّع</button><div id="ra"></div></div>
-  <div class="card"><b>3ب) توزيع جماعي على أكتر من عدّاد</b>
-    <label>الصق من الشيت عمودين: الإيميل ثم اللوكيشن (سطر لكل لوكيشن)</label><textarea id="bulk" rows="6" placeholder="ahmed@gmail.com&#9;01-A-05-A1"></textarea>
-    <label>أو ارفع ملف Excel/CSV فيه عمودين اسمهم Email و Location</label><input type="file" id="fb" accept=".xlsx,.xls,.csv,.tsv,.txt">
-    <div class="row" style="margin-top:8px"><button id="asb">وزّع الكل</button><button class="sec" id="tpl">تحميل شيت التوزيع</button></div><div id="rab"></div></div>
-  <div class="card"><b>3ج) تقسيم تلقائي على العدّادين</b>
-    <label>إيميلات العدّادين (واحد في السطر)</label><textarea id="ae" rows="4"></textarea>
-    <label>اللوكيشنات (اختياري: سيبها فاضية لكل لوكيشنات الستوك، أو بادئات زي 01-A-*)</label><textarea id="al" rows="3"></textarea>
-    <button id="aa" style="margin-top:8px">قسّم ووزّع بالتساوي</button><div id="raa"></div></div>
-  <div class="card"><b>الجولات</b> <button class="sec" id="lr" style="float:left;padding:4px 10px">تحديث</button><div id="rl"></div></div>
-  <div class="card"><b>4) المتابعة والنتايج</b>
-    <label>الجولة (سيبها فاضية في التصدير لسحب كل الجولات مرة واحدة)</label><input id="rd2" value="${new Date().toISOString().slice(0,10)}">
-    <label>إيميل أو جزء منه (اختياري، للفلترة وعرض المتبقي)</label><input id="fe">
-    <div class="row" style="margin-top:8px"><button id="pg">التقدم</button><button class="sec" id="rem">المتبقي</button><button class="bad" id="cn">إلغاء المتبقي</button></div>
-    <div class="row" style="margin-top:8px"><button class="bad" id="dr">مسح الجولة دي</button><button class="bad" id="da">مسح كل التجارب</button></div>
-    <label style="margin-top:12px"><input type="checkbox" id="df" style="width:auto"> الفروقات بس (Quantity مش صفر)</label>
-    <div class="row" style="margin-top:8px"><button class="ok" id="ex2">تصدير Excel</button><button class="sec" id="ex">CSV</button></div><div id="rp"></div></div>
-  <div class="card"><b>الأدمنز</b><div id="adl"></div>
-    <label>إضافة أدمن (إيميل)</label><div class="row"><input id="nadm" type="email" placeholder="name@talabat.com"><button id="addadm">إضافة</button></div><div id="adm"></div></div>`);
-
-  ["rd","em","lo","bulk","rd2","fe","ae","al"].forEach(id => {
-    const el = $("#"+id), v = localStorage.getItem("f:"+id);
+const getByLoc = () => { const m = new Map(); stock.forEach(x => { if(!m.has(x.loc)) m.set(x.loc, []); m.get(x.loc).push(x); }); return m; };
+const sumId = round => "summary_" + round.replace(/[\/\s]/g, "_");
+const expand = (req, byLoc) => { const locs = new Set(); req.forEach(r => { if(r.endsWith("*")){ const p = lc(r.slice(0,-1)); [...byLoc.keys()].filter(k => lc(k).startsWith(p)).forEach(k => locs.add(k)); } else locs.add(r); }); return [...locs]; };
+const writeTasks = async (round, em, list, byLoc) => {
+  for(let i=0;i<list.length;i+=450){
+    const b = writeBatch(db);
+    list.slice(i,i+450).forEach(loc => {
+      const lines = (byLoc.get(loc) || []).map(x => ({item:x.item, desc:x.desc, batch:x.batch, status:x.status, lp:x.lp, expected:x.qty, counted:null, source:"stock"}));
+      b.set(doc(db,"tasks",taskId(round,loc)), {round, location:loc, assignedTo:em, assignedAt:new Date().toISOString(), status:"open", lines});
+    });
+    await b.commit();
+  }
+  await setDoc(doc(db,"tasks",sumId(round)), {kind:"summary", r:round, assignees:arrayUnion(em)}, {merge:true});
+};
+const parsePairs = text => text.split(/\r?\n/).map(norm).filter(Boolean).map(line => {
+  let p = line.split(/\t|,|;/).map(norm).filter(Boolean);
+  if(p.length < 2) p = line.split(/\s+/).filter(Boolean);
+  const em = p.find(x => x.includes("@")), loc = p.filter(x => x !== em).join(" ");
+  return em && loc ? {em:lc(em), loc} : null;
+}).filter(Boolean);
+const fetchRound = async () => { const r = norm($("#rd2").value); const q = r ? query(collection(db,"tasks"), where("round","==",r)) : query(collection(db,"tasks"), where("status","==","done")); return (await getDocs(q)).docs.map(d => d.data()).filter(x => x.lines); };
+const cnt = async (round, em, st) => (await getCountFromServer(query(collection(db,"tasks"), where("round","==",round), where("assignedTo","==",em), where("status","==",st)))).data().count;
+const wipe = async (qFn, out) => {
+  let n = 0;
+  for(;;){
+    const snap = await getDocs(qFn());
+    if(snap.empty) break;
+    const b = writeBatch(db); snap.docs.forEach(d => b.delete(d.ref)); await b.commit();
+    n += snap.size; out.innerHTML = msgBox("warn", t("deleting",{n}));
+  }
+  return n;
+};
+async function commitSets(col, map){
+  const ids = Object.keys(map);
+  for(let i=0;i<ids.length;i+=400){
+    const b = writeBatch(db);
+    ids.slice(i,i+400).forEach(id => b.set(doc(db,col,id), {d:map[id]}));
+    await b.commit();
+  }
+  return ids.length;
+}
+const fileRow = (id, nameId) => `<div class="dz"><label class="btn sec sm" for="${id}" style="margin:0">${t("chooseFile")}</label><input type="file" id="${id}" hidden accept=".xlsx,.xls,.csv,.tsv,.txt"><span class="code" id="${nameId}">${t("noFile")}</span></div>`;
+const wireFile = (id, nameId) => { const i = $("#"+id); if(i) i.addEventListener("change", () => { $("#"+nameId).textContent = i.files[0] ? i.files[0].name : t("noFile"); }); };
+function persist(ids){
+  ids.forEach(id => {
+    const el = $("#"+id); if(!el) return;
+    let v = null; try{ v = localStorage.getItem("f:"+id); }catch(e){}
     if(v !== null) el.value = v;
-    el.addEventListener("input", () => localStorage.setItem("f:"+id, el.value));
+    el.addEventListener("input", () => { try{ localStorage.setItem("f:"+id, el.value); }catch(e){} });
   });
-  const showStock = (note) => { $("#rs").innerHTML = `<div class="msg good">${stock.length} سطر، ${new Set(stock.map(x=>x.loc)).size} لوكيشن ${note}</div>`; };
-  if(stock.length) showStock("(متحمّل)");
-  else idbGet("stock").then(v => { if(v && v.length){ stock = v; showStock("(محفوظ من آخر مرة رفعت فيها)"); } }).catch(() => {});
+}
+
+function adminView(){
+  const tabs = (isFull ? [["upload", t("tUpload")]] : []).concat([["dist", t("tDist")], ["res", t("tRes")]]).concat(isFull ? [["admins", t("tAdmins")]] : []);
+  if(!tabs.some(x => x[0] === S.atab)) S.atab = "dist";
+  view(`<div class="tabbar" role="group">${tabs.map(([v,x]) => `<button type="button" data-tab="${v}" aria-pressed="${S.atab === v}">${x}</button>`).join("")}</div><div id="ab"></div>`);
+  document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { S.atab = b.dataset.tab; adminView(); });
+  const ab = $("#ab");
+  if(S.atab === "upload") tabUpload(ab);
+  else if(S.atab === "dist") tabDist(ab);
+  else if(S.atab === "res") tabRes(ab);
+  else tabAdmins(ab);
+  fade(ab);
+}
+
+function tabUpload(ab){
+  ab.innerHTML = `<div class="cols two">
+   <div class="card"><h2>${t("upMasterT")}</h2><p class="sub" dir="auto" style="margin:4px 0 12px">${t("upMasterH")}</p>${fileRow("fm","fmn")}
+     <p class="sub" style="margin:12px 0 0">${t("imgNote")}</p><button class="btn pri block" id="bm">${t("uploadMaster")}</button><div id="rm"></div></div>
+   <div class="card"><h2>${t("upStockT")}</h2><p class="sub" dir="auto" style="margin:4px 0 12px">${t("upStockH")}</p>${fileRow("fs","fsn")}<div id="rs"></div></div></div>`;
+  wireFile("fm","fmn"); wireFile("fs","fsn");
+  const showStock = note => { $("#rs").innerHTML = msgBox("good", t("stockInfo",{a:stock.length, b:new Set(stock.map(x => x.loc)).size}) + " " + note); };
+  if(stock.length) showStock(t("stockLoaded"));
+  else idbGet("stock").then(v => { if(v && v.length && !stock.length){ stock = v; if($("#rs")) showStock(t("stockSaved")); } }).catch(() => {});
 
   $("#fs").onchange = async e => {
-    const out = $("#rs"); out.innerHTML = `<div class="msg warn">بقرا الملف...</div>`;
+    const out = $("#rs"); $("#fsn").textContent = e.target.files[0] ? e.target.files[0].name : t("noFile");
+    out.innerHTML = msgBox("warn", t("reading"));
     try{
       const rows = await parseFile(e.target.files[0]);
       const have = rows.length ? Object.keys(rows[0]) : [];
       const missing = ["item number","location","batch number","physical inventory"].filter(h => !have.includes(h));
       stock = rows.map(r => ({item:r["item number"], desc:r["product name"], batch:r["batch number"], loc:r["location"], status:r["inventory status"], lp:r["license plate"], qty:Number(String(r["physical inventory"]).replace(/,/g,"")) || 0})).filter(r => r.loc && r.item);
       idbSet("stock", stock).catch(() => {});
-      out.innerHTML = `<div class="msg good">${stock.length} سطر، ${new Set(stock.map(s=>s.loc)).size} لوكيشن (الصفوف المقروءة من الملف: ${rows.length})</div>` +
-        (missing.length ? `<div class="msg err">أعمدة ناقصة: ${esc(missing.join(", "))}<br>الأعمدة اللي لقيتها: ${esc(have.join(", "))}</div>` : "");
-    }catch(err){ out.innerHTML = `<div class="msg err">${esc(err.message)}</div>`; }
+      out.innerHTML = msgBox("good", t("stockInfo",{a:stock.length, b:new Set(stock.map(s => s.loc)).size})) + `<div class="sub" style="margin-top:6px">${t("stockRows",{n:rows.length})}</div>` +
+        (missing.length ? msgBox("err", t("stockMissing",{m:missing.join(", "), c:have.join(", ")})) : "");
+    }catch(err){ out.innerHTML = msgBox("err", err.message); }
   };
   $("#bm").onclick = async () => {
     const out = $("#rm"), f = $("#fm").files[0];
-    if(!f){ out.innerHTML = `<div class="msg err">اختار ملف الماستر الأول</div>`; return; }
-    out.innerHTML = `<div class="msg warn">بقرا الملف...</div>`;
+    if(!f){ out.innerHTML = msgBox("err", t("pickMaster")); return; }
+    out.innerHTML = msgBox("warn", t("reading"));
     try{
       const all = await parseFile(f);
       const have = all.length ? Object.keys(all[0]) : [];
       const rows = all.filter(r => r["bar code"] && r["item number"]);
-      if(!rows.length){ out.innerHTML = `<div class="msg err">مفيش صفوف فيها Bar code و Item number.<br>الأعمدة اللي لقيتها: ${esc(have.join(", "))}</div>`; return; }
+      if(!rows.length){ out.innerHTML = msgBox("err", t("masterNoRows",{c:have.join(", ")})); return; }
       const chunks = {};
       rows.forEach(r => { const id = ck(r["bar code"]); (chunks[id] = chunks[id] || []).push({b:r["bar code"], i:r["item number"], d:r["description"] || ""}); });
-      const ids = Object.keys(chunks);
-      const wb = writeBatch(db);
-      ids.forEach(id => wb.set(doc(db,"masterc",id), {d:chunks[id]}));
-      await wb.commit();
-      out.innerHTML = `<div class="msg good">اترفع ${rows.length} باركود (في ${ids.length} مستند)</div>`;
-    }catch(err){ out.innerHTML = `<div class="msg err">فشل الرفع: ${esc(err.message)}</div>`; }
-  };
-  const getByLoc = () => { const m = new Map(); stock.forEach(x => { if(!m.has(x.loc)) m.set(x.loc, []); m.get(x.loc).push(x); }); return m; };
-  const sumId = round => "summary_" + round.replace(/[\/\s]/g, "_");
-  const expand = (req, byLoc) => { const locs = new Set(); req.forEach(r => { if(r.endsWith("*")){ const p = lc(r.slice(0,-1)); [...byLoc.keys()].filter(k => lc(k).startsWith(p)).forEach(k => locs.add(k)); } else locs.add(r); }); return [...locs]; };
-  const writeTasks = async (round, em, list, byLoc) => {
-    for(let i=0;i<list.length;i+=450){
-      const b = writeBatch(db);
-      list.slice(i,i+450).forEach(loc => {
-        const lines = (byLoc.get(loc) || []).map(x => ({item:x.item, desc:x.desc, batch:x.batch, status:x.status, lp:x.lp, expected:x.qty, counted:null, source:"stock"}));
-        b.set(doc(db,"tasks",taskId(round,loc)), {round, location:loc, assignedTo:em, assignedAt:new Date().toISOString(), status:"open", lines});
+      const imgCol = ["image url","image_url","image"].find(h => have.includes(h));
+      const imgs = {}, seen = new Set(); let nImg = 0;
+      if(imgCol) rows.forEach(r => {
+        const u = norm(r[imgCol]), k = lc(r["item number"]);
+        if(!/^https:\/\//i.test(u) || seen.has(k)) return;
+        seen.add(k); const id = ik(r["item number"]); (imgs[id] = imgs[id] || []).push({i:r["item number"], u}); nImg++;
       });
-      await b.commit();
-    }
-    await setDoc(doc(db,"tasks",sumId(round)), {kind:"summary", r:round, assignees:arrayUnion(em)}, {merge:true});
+      out.innerHTML = msgBox("warn", t("writing"));
+      await commitSets("masterc", chunks);
+      if(imgCol) await commitSets("imgc", imgs);
+      mcache.clear(); icache.clear();
+      out.innerHTML = msgBox("good", t("masterOk",{n:rows.length}) + (imgCol ? "\n" + t("masterImgOk",{n:nImg}) : "")) + (imgCol ? "" : msgBox("warn", t("masterImgNone")));
+    }catch(err){ out.innerHTML = msgBox("err", t("upFail",{m:err.message})); }
   };
-  const NOSTOCK = "الستوك مش متحمّل، فكل اللوكيشنات هتتعمل فاضية (زيرو). تكمّل؟";
+}
 
-  $("#as").onclick = async () => {
-    const out = $("#ra"), round = norm($("#rd").value), em = lc($("#em").value);
+function tabDist(ab){
+  const today_ = today();
+  const f = S.dtab === "one" ? `
+    <label for="em">${t("acct")}</label><input id="em" type="text" placeholder="ahmed@cc.app" autocapitalize="none"><div class="sub" style="margin-top:4px">${t("acctHelp")}</div>
+    <label for="lo">${t("locsLabel")}</label><textarea id="lo" rows="3" placeholder="01-A-*"></textarea>
+    <button class="btn pri block" id="as">${t("distribute")}</button><div id="ra"></div>` : S.dtab === "bulk" ? `
+    <label for="bulk">${t("bulkLabel")}</label><textarea id="bulk" rows="4" placeholder="ahmed@cc.app&#9;01-A-05-A1"></textarea>
+    <label>${t("orFile")}</label>${fileRow("fb","fbn")}
+    <div class="row wrapx" style="margin-top:16px"><button class="btn pri" id="asb">${t("distributeAll")}</button><button class="btn sec" id="tpl">${t("template")}</button></div><div id="rab"></div>` : `
+    <label for="ae">${t("autoAccts")}</label><textarea id="ae" rows="3"></textarea>
+    <label for="al">${t("autoLocs")}</label><textarea id="al" rows="2" placeholder="01-A-*"></textarea>
+    <button class="btn pri block" id="aa">${t("splitBtn")}</button><div id="raa"></div>`;
+  ab.innerHTML = `<div class="card"><h2>${t("distTitle")}</h2>
+      <label for="rd">${t("roundName")}</label><input id="rd" type="text" value="${today_}">
+      <div style="margin-top:14px"><div class="seg" role="group">${[["one",t("dOne")],["bulk",t("dMany")],["auto",t("dAuto")]].map(([v,x]) => `<button type="button" data-dt="${v}" aria-pressed="${S.dtab===v}">${x}</button>`).join("")}</div></div>${f}</div>
+    <div class="card"><div class="row" style="justify-content:space-between"><h2>${t("rounds")}</h2><button class="btn sec sm" id="lr">${t("refreshRounds")}</button></div><div id="rl"></div></div>`;
+  document.querySelectorAll("[data-dt]").forEach(b => b.onclick = () => { S.dtab = b.dataset.dt; tabDist(ab); fade(ab); });
+  wireFile("fb","fbn");
+  persist(["rd","em","lo","bulk","ae","al"]);
+  const NOSTOCK = t("noStock");
+
+  if($("#as")) $("#as").onclick = async () => {
+    const out = $("#ra"), round = norm($("#rd").value), em = toEm($("#em").value);
     const req = $("#lo").value.split("\n").map(norm).filter(Boolean);
-    if(!round || !em.includes("@") || !req.length) return alert("كمّل الجولة والإيميل (مظبوط) واللوكيشنات");
+    if(!round || !em || !req.length){ out.innerHTML = msgBox("warn", t("fillDist")); return; }
     if(!stock.length && !confirm(NOSTOCK)) return;
     const byLoc = getByLoc(), list = expand(req, byLoc);
-    if(!confirm(`هيتعمل ${list.length} لوكيشن للعدّاد ${em}. تكمّل؟`)) return;
-    out.innerHTML = `<div class="msg warn">بوزّع...</div>`;
+    if(!confirm(t("confirmOne",{n:list.length, em}))) return;
+    out.innerHTML = msgBox("warn", t("distributing"));
     try{
       await writeTasks(round, em, list, byLoc);
       const empty = list.filter(l => !byLoc.has(l)).length;
-      out.innerHTML = `<div class="msg good">اتوزّع ${list.length} لوكيشن (${empty} منهم فاضي/زيرو).</div>`;
-    }catch(err){ out.innerHTML = `<div class="msg err">فشل التوزيع: ${esc(err.message)}</div>`; }
+      out.innerHTML = msgBox("good", t("distOk",{n:list.length, e:empty})); loadRounds();
+    }catch(err){ out.innerHTML = msgBox("err", t("distFail",{m:err.message})); }
   };
-
-  const parsePairs = text => text.split(/\r?\n/).map(norm).filter(Boolean).map(line => {
-    let p = line.split(/\t|,|;/).map(norm).filter(Boolean);
-    if(p.length < 2) p = line.split(/\s+/).filter(Boolean);
-    const em = p.find(x => x.includes("@")), loc = p.filter(x => x !== em).join(" ");
-    return em && loc ? {em:lc(em), loc} : null;
-  }).filter(Boolean);
-  $("#asb").onclick = async () => {
-    const out = $("#rab"), round = norm($("#rd").value);
+  if($("#asb")) {
+    $("#asb").onclick = async () => {
+      const out = $("#rab"), round = norm($("#rd").value);
+      try{
+        let pairs = parsePairs($("#bulk").value), skipped = 0;
+        const fl = $("#fb").files[0];
+        if(fl){
+          const rows = await parseFile(fl), have = rows.length ? Object.keys(rows[0]) : [];
+          const ec = have.includes("email") ? "email" : (have.includes("account") ? "account" : null);
+          if(!ec || !have.includes("location")){ out.innerHTML = msgBox("err", t("needCols",{c:have.join(", ")})); return; }
+          const valid = rows.map(r => ({em:lc(r[ec]), loc:norm(r["location"])})).map(x => ({em:x.em && !x.em.includes("@") ? toEm(x.em) : x.em, loc:x.loc})).filter(x => x.em.includes("@") && x.loc);
+          skipped = rows.length - valid.length; pairs = pairs.concat(valid);
+        }
+        if(!round || !pairs.length){ out.innerHTML = msgBox("err", t("noPairs")); return; }
+        if(!stock.length && !confirm(NOSTOCK)) return;
+        const byLoc = getByLoc(), seen = new Map(), per = new Map(); let dup = 0;
+        pairs.forEach(({em, loc}) => expand([loc], byLoc).forEach(l => {
+          if(seen.has(l)){ if(seen.get(l) !== em) dup++; return; }
+          seen.set(l, em); if(!per.has(em)) per.set(em, []); per.get(em).push(l);
+        }));
+        if(!confirm(t("confirmBulk",{n:seen.size, m:per.size}))) return;
+        for(const [em, list] of per){ out.innerHTML = msgBox("warn", t("distributingTo",{em})); await writeTasks(round, em, list, byLoc); }
+        const empty = [...seen.keys()].filter(l => !byLoc.has(l)).length;
+        out.innerHTML = msgBox("good", t("bulkOk",{n:seen.size, m:per.size, e:empty})) +
+          (dup ? msgBox("warn", t("dupNote",{n:dup})) : "") + (skipped ? msgBox("warn", t("skipNote",{n:skipped})) : "") +
+          `<div class="scroll"><table><tr><th>${t("colCounter")}</th><th>${t("colLocs")}</th></tr>${[...per].map(([e,l]) => `<tr><td>${code(esc(e))}</td><td>${l.length}</td></tr>`).join("")}</table></div>`;
+        loadRounds();
+      }catch(err){ out.innerHTML = msgBox("err", t("distFail",{m:err.message})); }
+    };
+    $("#tpl").onclick = () => {
+      const out = $("#rab");
+      if(!stock.length){ out.innerHTML = msgBox("err", t("needStock")); return; }
+      if(typeof XLSX === "undefined"){ out.innerHTML = msgBox("err", t("noXlsx")); return; }
+      const byLoc = getByLoc();
+      const rows = [["Location","Lines","Email"]].concat([...byLoc.keys()].sort((a,b) => a.localeCompare(b,undefined,{numeric:true})).map(l => [l, byLoc.get(l).length, ""]));
+      const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), "Distribution");
+      XLSX.writeFile(wb, "distribution_template.xlsx");
+      out.innerHTML = msgBox("good", t("tplOk",{n:rows.length - 1}));
+    };
+  }
+  if($("#aa")) $("#aa").onclick = async () => {
+    const out = $("#raa"), round = norm($("#rd").value);
+    const ems = [...new Set($("#ae").value.split(/[\n,;\s]+/).map(toEm).filter(Boolean))];
+    if(!round || !ems.length){ out.innerHTML = msgBox("err", t("autoNeed")); return; }
+    if(!stock.length){ out.innerHTML = msgBox("err", t("needStock")); return; }
+    const byLoc = getByLoc(), req = $("#al").value.split("\n").map(norm).filter(Boolean);
+    const list = (req.length ? expand(req, byLoc) : [...byLoc.keys()]).sort((a,b) => a.localeCompare(b,undefined,{numeric:true}));
+    if(!list.length){ out.innerHTML = msgBox("err", t("noLocs")); return; }
+    const base = Math.floor(list.length / ems.length), rem = list.length % ems.length, plan = []; let i = 0;
+    ems.forEach((em,k) => { const n = base + (k < rem ? 1 : 0); plan.push([em, list.slice(i, i+n)]); i += n; });
+    if(!confirm(t("confirmAuto",{n:list.length, m:ems.length, b:base}))) return;
     try{
-      let pairs = parsePairs($("#bulk").value), skipped = 0;
-      const f = $("#fb").files[0];
-      if(f){
-        const rows = await parseFile(f), have = rows.length ? Object.keys(rows[0]) : [];
-        if(!have.includes("email") || !have.includes("location")){ out.innerHTML = `<div class="msg err">الملف لازم فيه عمودين اسمهم Email و Location.<br>الأعمدة اللي لقيتها: ${esc(have.join(", "))}</div>`; return; }
-        const valid = rows.map(r => ({em:lc(r["email"]), loc:norm(r["location"])})).filter(x => x.em.includes("@") && x.loc); skipped = rows.length - valid.length; pairs = pairs.concat(valid);
-      }
-      if(!round || !pairs.length){ out.innerHTML = `<div class="msg err">مفيش أزواج (إيميل + لوكيشن) صالحة. اتأكد إن كل سطر فيه إيميل ولوكيشن.</div>`; return; }
-      if(!stock.length && !confirm(NOSTOCK)) return;
-      const byLoc = getByLoc(), seen = new Map(), per = new Map(); let dup = 0;
-      pairs.forEach(({em, loc}) => expand([loc], byLoc).forEach(l => {
-        if(seen.has(l)){ if(seen.get(l) !== em) dup++; return; }
-        seen.set(l, em); if(!per.has(em)) per.set(em, []); per.get(em).push(l);
-      }));
-      if(!confirm(`هيتوزّع ${seen.size} لوكيشن على ${per.size} عدّاد. تكمّل؟`)) return;
-      for(const [em, list] of per){ out.innerHTML = `<div class="msg warn">بوزّع على ${esc(em)}...</div>`; await writeTasks(round, em, list, byLoc); }
-      const empty = [...seen.keys()].filter(l => !byLoc.has(l)).length;
-      out.innerHTML = `<div class="msg good">اتوزّع ${seen.size} لوكيشن على ${per.size} عدّاد (${empty} منهم فاضي/زيرو).</div>` +
-        (dup ? `<div class="msg warn">${dup} لوكيشن كان مكرر على أكتر من عدّاد، واتاخد لأول واحد بس.</div>` : "") +
-        (skipped ? `<div class="msg warn">${skipped} صف اتخطّى لأن الإيميل فاضي أو مش مظبوط.</div>` : "") +
-        `<table><tr><th>العدّاد</th><th>اللوكيشنات</th></tr>${[...per].map(([e,l]) => `<tr><td>${esc(e)}</td><td>${l.length}</td></tr>`).join("")}</table>`;
-    }catch(err){ out.innerHTML = `<div class="msg err">فشل التوزيع: ${esc(err.message)}</div>`; }
+      for(const [em,l] of plan){ if(!l.length) continue; out.innerHTML = msgBox("warn", t("distributingTo",{em})); await writeTasks(round, em, l, byLoc); }
+      out.innerHTML = msgBox("good", t("autoOk",{n:list.length})) + `<div class="scroll"><table><tr><th>${t("colCounter")}</th><th>${t("colLocs")}</th><th>${t("colFrom")}</th><th>${t("colTo")}</th></tr>${plan.map(([e,l]) => `<tr><td>${code(esc(e))}</td><td>${l.length}</td><td>${code(esc(l[0] || "-"))}</td><td>${code(esc(l[l.length-1] || "-"))}</td></tr>`).join("")}</table></div>`;
+      loadRounds();
+    }catch(err){ out.innerHTML = msgBox("err", t("distFail",{m:err.message})); }
   };
 
-  const fetchRound = async () => { const r = norm($("#rd2").value); const q = r ? query(collection(db,"tasks"), where("round","==",r)) : query(collection(db,"tasks"), where("status","==","done")); return (await getDocs(q)).docs.map(d => d.data()).filter(x => x.lines); };
-  const cnt = async (round, em, st) => (await getCountFromServer(query(collection(db,"tasks"), where("round","==",round), where("assignedTo","==",em), where("status","==",st)))).data().count;
+  async function loadRounds(){
+    const out = $("#rl"); if(!out) return;
+    out.innerHTML = msgBox("warn", t("loading"));
+    try{
+      const snap = await getDocs(query(collection(db,"tasks"), where("kind","==","summary")));
+      const rs = snap.docs.map(d => d.data());
+      if(!rs.length){ out.innerHTML = msgBox("warn", t("noRounds")); return; }
+      const rows = await Promise.all(rs.map(async x => {
+        const c = st => getCountFromServer(query(collection(db,"tasks"), where("round","==",x.r), where("status","==",st))).then(r => r.data().count);
+        return {r:x.r, n:(x.assignees || []).length, done:await c("done"), open:await c("open")};
+      }));
+      rows.sort((a,b) => b.r.localeCompare(a.r));
+      out.innerHTML = `<div class="scroll"><table><tr><th>${t("colRound")}</th><th>${t("colCounters")}</th><th>${t("colDone")}</th><th>${t("colLeft")}</th><th></th></tr>${rows.map(x => `<tr><td>${code(esc(x.r))}</td><td>${x.n}</td><td>${x.done}</td><td>${x.open}</td><td><button class="btn sec sm" data-r="${esc(x.r)}">${t("pick")}</button></td></tr>`).join("")}</table></div>`;
+      out.querySelectorAll("button[data-r]").forEach(b => b.onclick = () => {
+        try{ localStorage.setItem("f:rd2", b.dataset.r); }catch(e){}
+        S.atab = "res"; S.autoShow = true; adminView();
+      });
+    }catch(err){ out.innerHTML = msgBox("err", err.message); }
+  }
+  $("#lr").onclick = loadRounds;
+  loadRounds();
+}
+
+function tabRes(ab){
+  ab.innerHTML = `<div class="card"><h2>${t("resTitle")}</h2>
+    <label for="rd2">${t("roundField")}</label><input id="rd2" type="text" value="${today()}">
+    <label for="fe">${t("filterAcct")}</label><input id="fe" type="text" autocapitalize="none">
+    <div class="row wrapx" style="margin-top:16px"><button class="btn pri" id="pg">${t("progress")}</button><button class="btn sec" id="rem">${t("remainingBtn")}</button></div>
+    <div id="rp"></div>
+    <label class="chk"><input type="checkbox" id="df"> ${t("diffOnly")}</label>
+    <div class="row wrapx" style="margin-top:8px"><button class="btn pri" id="ex2">${t("exportXlsx")}</button><button class="btn sec" id="ex">${t("exportCsv")}</button></div><div id="rx"></div></div>
+   <div class="card"><h2>${t("dangerT")}</h2><p class="sub" style="margin:4px 0 0">${t("dangerH")}</p>
+    <div class="row wrapx" style="margin-top:14px"><button class="btn sec" id="cn">${t("cancelRem")}</button><button class="btn danger" id="dr">${t("delRound")}</button>${isFull ? `<button class="btn danger" id="da">${t("delAll")}</button>` : ""}</div><div id="rz"></div></div>`;
+  persist(["rd2","fe"]);
+
   $("#pg").onclick = async () => {
     const out = $("#rp"), round = norm($("#rd2").value), only = lc($("#fe").value);
-    if(!round){ out.innerHTML = `<div class="msg warn">اختار جولة من قايمة الجولات (أو اكتب اسمها). التصدير بس هو اللي بيقبل جولة فاضية.</div>`; return; }
-    out.innerHTML = `<div class="msg warn">بحسب...</div>`;
+    if(!round){ out.innerHTML = msgBox("warn", t("pickRound")); return; }
+    out.innerHTML = msgBox("warn", t("counting"));
     try{
       const sm = await getDoc(doc(db,"tasks",sumId(round)));
       let list = sm.exists() ? (sm.data().assignees || []) : [];
       if(only) list = list.filter(x => x.includes(only));
-      if(!list.length){ out.innerHTML = `<div class="msg warn">مفيش عدّادين متسجلين للجولة دي. (الجولات اللي اتوزّعت قبل التحديث ممكن ما يظهرش ليها ملخص، وزّعها تاني.)</div>`; return; }
+      if(!list.length){ out.innerHTML = msgBox("warn", t("noCounters")); return; }
       const res = await Promise.all(list.sort().map(async em => ({em, done:await cnt(round,em,"done"), open:await cnt(round,em,"open")})));
       const D = res.reduce((a,x) => a + x.done, 0), O = res.reduce((a,x) => a + x.open, 0), pc = (d,o) => (d+o) ? Math.round(100*d/(d+o)) + "%" : "-";
-      out.innerHTML = `<table><tr><th>العدّاد</th><th>خلّص</th><th>متبقي</th><th>%</th></tr>` +
-        res.map(x => `<tr><td>${esc(x.em)}</td><td>${x.done}</td><td>${x.open}</td><td>${pc(x.done,x.open)}</td></tr>`).join("") +
-        `<tr><th>الإجمالي</th><th>${D}</th><th>${O}</th><th>${pc(D,O)}</th></tr></table>`;
-    }catch(err){ out.innerHTML = `<div class="msg err">${esc(err.message)}</div>`; }
+      out.innerHTML = `<div class="scroll"><table><tr><th>${t("colCounter")}</th><th>${t("colDone")}</th><th>${t("colLeft")}</th><th></th><th>%</th></tr>` +
+        res.map(x => `<tr><td>${code(esc(x.em))}</td><td>${x.done}</td><td>${x.open}</td><td style="min-width:110px"><div class="bar"><i style="width:${pc(x.done,x.open)}"></i></div></td><td>${pc(x.done,x.open)}</td></tr>`).join("") +
+        `<tr><th>${t("total")}</th><th>${D}</th><th>${O}</th><th></th><th>${pc(D,O)}</th></tr></table></div>`;
+    }catch(err){ out.innerHTML = msgBox("err", err.message); }
   };
   $("#rem").onclick = async () => {
-    const out = $("#rp"), round = norm($("#rd2").value), em = lc($("#fe").value);
-    if(!em.includes("@")){ out.innerHTML = `<div class="msg warn">اكتب إيميل العدّاد كامل في الخانة اللي فوق، وبعدين دوس المتبقي.</div>`; return; }
-    out.innerHTML = `<div class="msg warn">بجيب المتبقي...</div>`;
+    const out = $("#rp"), round = norm($("#rd2").value), em = toEm($("#fe").value);
+    if(!round){ out.innerHTML = msgBox("warn", t("pickRound")); return; }
+    if(!em){ out.innerHTML = msgBox("warn", t("typeAcct")); return; }
+    out.innerHTML = msgBox("warn", t("fetching"));
     try{
       const snap = await getDocs(query(collection(db,"tasks"), where("round","==",round), where("assignedTo","==",em), where("status","==","open"), limit(500)));
       const locs = snap.docs.map(d => d.data().location).sort();
-      out.innerHTML = `<div class="msg ${locs.length ? "warn" : "good"}">${locs.length ? "المتبقي على " + esc(em) + ": " + locs.length + (locs.length === 500 ? " (أول 500)" : "") : "خلّص كل لوكيشناته"}</div>` +
-        (locs.length ? `<div style="max-height:260px;overflow:auto"><table>${locs.map(l => `<tr><td>${esc(l)}</td></tr>`).join("")}</table></div>` : "");
-    }catch(err){ out.innerHTML = `<div class="msg err">${esc(err.message)}</div>`; }
+      out.innerHTML = msgBox(locs.length ? "warn" : "good", locs.length ? t("remainingOn",{em, n:locs.length}) + (locs.length === 500 ? " " + t("first500") : "") : t("finishedAll",{em})) +
+        (locs.length ? `<div style="max-height:260px;overflow:auto"><table>${locs.map(l => `<tr><td>${code(esc(l))}</td></tr>`).join("")}</table></div>` : "");
+    }catch(err){ out.innerHTML = msgBox("err", err.message); }
   };
   const buildExport = async () => {
-    const t = (await fetchRound()).filter(x => x.status === "done").sort((p,q) => p.location.localeCompare(q.location));
+    const tt = (await fetchRound()).filter(x => x.status === "done").sort((p,q) => p.location.localeCompare(q.location));
     const diffOnly = $("#df").checked;
     const H = ["Item number","Product name","Batch number","Location","Inventory status","License plate","On-hand","Counted","Quantity","Source","Counted by","Round"];
     const H2 = ["Item number","Product name","Batch number","Location","Inventory status","License plate","Counted","Counted by","Round","Batch in stock file?","Batch created in D365?","Posted?"];
     const known = new Set(stock.map(x => lc(x.item) + "|" + lc(x.batch)));
     const out = [H], jr = [H], ad = [H2];
-    t.forEach(x => x.lines.forEach(l => {
+    tt.forEach(x => x.lines.forEach(l => {
       const q = l.counted - l.expected;
       if(diffOnly && q === 0) return;
       const row = [l.item, l.desc, l.batch, x.location, l.status, l.lp, l.expected, l.counted, q, l.source === "added" ? "Added" : "Stock", x.countedBy, x.round];
@@ -516,134 +1003,95 @@ function adminView(){
       if(l.source === "added") ad.push([l.item, l.desc, l.batch, x.location, l.status, l.lp, l.counted, x.countedBy, x.round, stock.length ? (known.has(lc(l.item) + "|" + lc(l.batch)) ? "Yes" : "No") : "?", "", ""]);
       else jr.push(row);
     }));
-    return {t, out, jr, ad};
+    return {t:tt, out, jr, ad};
   };
   $("#ex").onclick = async () => {
-    const {t, out} = await buildExport();
-    download("cycle_count_" + (norm($("#rd2").value) || "all") + ".csv", csvOut(out));
-    $("#rp").innerHTML = `<div class="msg good">${t.length} لوكيشن، ${out.length - 1} سطر</div>`;
+    try{
+      const {t:tt, out} = await buildExport();
+      download("cycle_count_" + (norm($("#rd2").value) || "all") + ".csv", csvOut(out));
+      $("#rx").innerHTML = msgBox("good", t("exportInfo",{t:tt.length, n:out.length - 1}));
+    }catch(err){ $("#rx").innerHTML = msgBox("err", err.message); }
   };
   $("#ex2").onclick = async () => {
-    if(typeof XLSX === "undefined"){ $("#rp").innerHTML = `<div class="msg err">مكتبة الإكسيل ما اتحمّلتش. استخدم CSV.</div>`; return; }
-    const {t, jr, ad} = await buildExport();
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(jr), "Journal");
-    if(ad.length > 1) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(ad), "Added - need setup");
-    XLSX.writeFile(wb, "cycle_count_" + (norm($("#rd2").value) || "all") + ".xlsx");
-    $("#rp").innerHTML = `<div class="msg good">${t.length} لوكيشن. شيت Journal: ${jr.length - 1} سطر (أصناف الستوك).${ad.length > 1 ? `<br>شيت "Added - need setup": ${ad.length - 1} سطر مضاف محتاج باتش/صنف يتجهّز في D365 قبل الجورنال.` : ""}</div>`;
-  };
-  const loadRounds = async () => {
-    const out = $("#rl"); out.innerHTML = `<div class="msg warn">بحمّل...</div>`;
+    if(typeof XLSX === "undefined"){ $("#rx").innerHTML = msgBox("err", t("noXlsx")); return; }
     try{
-      const snap = await getDocs(query(collection(db,"tasks"), where("kind","==","summary")));
-      const rs = snap.docs.map(d => d.data());
-      if(!rs.length){ out.innerHTML = `<div class="msg warn">مفيش جولات متسجلة لسه. (الجولات اللي اتوزّعت قبل التحديث ما بتظهرش هنا، بس تقدر تسحبها بكتابة اسمها أو بترك الجولة فاضية في التصدير.)</div>`; return; }
-      const rows = await Promise.all(rs.map(async x => {
-        const c = st => getCountFromServer(query(collection(db,"tasks"), where("round","==",x.r), where("status","==",st))).then(r => r.data().count);
-        return {r:x.r, n:(x.assignees || []).length, done:await c("done"), open:await c("open")};
-      }));
-      rows.sort((a,b) => b.r.localeCompare(a.r));
-      out.innerHTML = `<table><tr><th>الجولة</th><th>عدّادين</th><th>خلّص</th><th>متبقي</th><th></th></tr>${rows.map(x => `<tr><td>${esc(x.r)}</td><td>${x.n}</td><td>${x.done}</td><td>${x.open}</td><td><button class="sec" style="padding:2px 8px" data-r="${esc(x.r)}">اختار</button></td></tr>`).join("")}</table>`;
-      out.querySelectorAll("button[data-r]").forEach(b => b.onclick = () => {
-        $("#rd2").value = b.dataset.r; localStorage.setItem("f:rd2", b.dataset.r); $("#pg").click();
-      });
-    }catch(err){ out.innerHTML = `<div class="msg err">${esc(err.message)}</div>`; }
+      const {t:tt, jr, ad} = await buildExport();
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(jr), "Journal");
+      if(ad.length > 1) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(ad), "Added - need setup");
+      XLSX.writeFile(wb, "cycle_count_" + (norm($("#rd2").value) || "all") + ".xlsx");
+      $("#rx").innerHTML = msgBox("good", t("exportXlsxInfo",{t:tt.length, j:jr.length - 1}) + (ad.length > 1 ? "\n" + t("exportAdded",{a:ad.length - 1}) : ""));
+    }catch(err){ $("#rx").innerHTML = msgBox("err", err.message); }
   };
-  $("#lr").onclick = loadRounds;
   $("#cn").onclick = async () => {
-    const out = $("#rp"), round = norm($("#rd2").value), em = lc($("#fe").value);
-    if(!round){ alert("اختار الجولة الأول"); return; }
-    if(!confirm(`هتلغي كل اللوكيشنات اللي لسه ما اتجردتش في الجولة ${round}${em.includes("@") ? " للعدّاد " + em : ""}. هتختفي من عند العدّادين، والداتا اللي اتجردت ما بتتأثرش. تكمّل؟`)) return;
+    const out = $("#rz"), round = norm($("#rd2").value), em = toEm($("#fe").value);
+    if(!round){ out.innerHTML = msgBox("warn", t("pickRoundFirst")); return; }
+    if(!confirm(t("confirmCancel",{r:round, who:em ? t("forWho",{em}) : ""}))) return;
     try{
       let n = 0;
       for(;;){
         const cs = [where("round","==",round), where("status","==","open")];
-        if(em.includes("@")) cs.push(where("assignedTo","==",em));
+        if(em) cs.push(where("assignedTo","==",em));
         const snap = await getDocs(query(collection(db,"tasks"), ...cs, limit(450)));
         if(snap.empty) break;
         const b = writeBatch(db); snap.docs.forEach(d => b.update(d.ref, {status:"cancelled"})); await b.commit();
-        n += snap.size; out.innerHTML = `<div class="msg warn">اتلغى ${n}...</div>`;
+        n += snap.size; out.innerHTML = msgBox("warn", t("cancelling",{n}));
       }
-      out.innerHTML = `<div class="msg good">اتلغى ${n} لوكيشن متبقي.</div>`;
-      loadRounds();
-    }catch(err){ out.innerHTML = `<div class="msg err">${esc(err.message)}</div>`; }
-  };
-  const wipe = async (qFn, out) => {
-    let n = 0;
-    for(;;){
-      const snap = await getDocs(qFn());
-      if(snap.empty) break;
-      const b = writeBatch(db); snap.docs.forEach(d => b.delete(d.ref)); await b.commit();
-      n += snap.size; out.innerHTML = `<div class="msg warn">اتمسح ${n}...</div>`;
-    }
-    return n;
+      out.innerHTML = msgBox("good", t("cancelledOk",{n}));
+    }catch(err){ out.innerHTML = msgBox("err", err.message); }
   };
   $("#dr").onclick = async () => {
-    const out = $("#rp"), round = norm($("#rd2").value);
-    if(!round){ alert("اكتب أو اختار اسم الجولة الأول"); return; }
-    if(prompt(`هتمسح الجولة "${round}" بالكامل (المتجرد والمتبقي). اكتب: مسح`) !== "مسح") return;
+    const out = $("#rz"), round = norm($("#rd2").value);
+    if(!round){ out.innerHTML = msgBox("warn", t("pickRoundFirst")); return; }
+    if(prompt(t("confirmWipeRound",{r:round})) !== t("delWord")) return;
     try{
       const n = await wipe(() => query(collection(db,"tasks"), where("round","==",round), limit(450)), out);
       const b = writeBatch(db); b.delete(doc(db,"tasks",sumId(round))); await b.commit();
-      out.innerHTML = `<div class="msg good">اتمسحت الجولة ${esc(round)} (${n} لوكيشن).</div>`; loadRounds();
-    }catch(err){ out.innerHTML = `<div class="msg err">${esc(err.message)}</div>`; }
+      out.innerHTML = msgBox("good", t("wipedRound",{r:round, n}));
+    }catch(err){ out.innerHTML = msgBox("err", err.message); }
   };
-  $("#da").onclick = async () => {
-    const out = $("#rp");
-    if(prompt('هتمسح كل الجولات وكل الجرد المتسجل (الماستر مش هيتمسح). اكتب: مسح') !== "مسح") return;
+  if($("#da")) $("#da").onclick = async () => {
+    const out = $("#rz");
+    if(prompt(t("confirmWipeAll")) !== t("delWord")) return;
     try{
       const n = await wipe(() => query(collection(db,"tasks"), limit(450)), out);
-      out.innerHTML = `<div class="msg good">اتمسح كل حاجة (${n} مستند). ابدأ من جديد.</div>`; loadRounds();
-    }catch(err){ out.innerHTML = `<div class="msg err">${esc(err.message)}</div>`; }
+      out.innerHTML = msgBox("good", t("wipedAll",{n}));
+    }catch(err){ out.innerHTML = msgBox("err", err.message); }
   };
-  $("#tpl").onclick = () => {
-    if(!stock.length){ $("#rab").innerHTML = `<div class="msg err">ارفع الستوك الأول (قسم 2).</div>`; return; }
-    if(typeof XLSX === "undefined"){ $("#rab").innerHTML = `<div class="msg err">مكتبة الإكسيل ما اتحمّلتش.</div>`; return; }
-    const byLoc = getByLoc();
-    const rows = [["Location","Lines","Email"]].concat([...byLoc.keys()].sort((a,b) => a.localeCompare(b,undefined,{numeric:true})).map(l => [l, byLoc.get(l).length, ""]));
-    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), "Distribution");
-    XLSX.writeFile(wb, "distribution_template.xlsx");
-    $("#rab").innerHTML = `<div class="msg good">نزل الشيت: ${rows.length - 1} لوكيشن. اكتب الإيميل قدام كل لوكيشن (أو سيبه فاضي لو مش هتوزعه) وارفعه من خانة الملف فوق.</div>`;
-  };
-  $("#aa").onclick = async () => {
-    const out = $("#raa"), round = norm($("#rd").value);
-    const ems = [...new Set($("#ae").value.split(/[\n,;\s]+/).map(lc).filter(x => x.includes("@")))];
-    if(!round || !ems.length){ out.innerHTML = `<div class="msg err">اكتب الجولة (فوق) وإيميل واحد على الأقل.</div>`; return; }
-    if(!stock.length){ out.innerHTML = `<div class="msg err">ارفع الستوك الأول (قسم 2).</div>`; return; }
-    const byLoc = getByLoc(), req = $("#al").value.split("\n").map(norm).filter(Boolean);
-    const list = (req.length ? expand(req, byLoc) : [...byLoc.keys()]).sort((a,b) => a.localeCompare(b,undefined,{numeric:true}));
-    if(!list.length){ out.innerHTML = `<div class="msg err">مفيش لوكيشنات تتوزع.</div>`; return; }
-    const base = Math.floor(list.length / ems.length), rem = list.length % ems.length, plan = []; let i = 0;
-    ems.forEach((em,k) => { const n = base + (k < rem ? 1 : 0); plan.push([em, list.slice(i, i+n)]); i += n; });
-    if(!confirm(`هيتقسّم ${list.length} لوكيشن على ${ems.length} عدّاد (حوالي ${base} لكل واحد). تكمّل؟`)) return;
-    try{
-      for(const [em,l] of plan){ if(!l.length) continue; out.innerHTML = `<div class="msg warn">بوزّع على ${esc(em)}...</div>`; await writeTasks(round, em, l, byLoc); }
-      out.innerHTML = `<div class="msg good">اتوزّع ${list.length} لوكيشن.</div><table><tr><th>العدّاد</th><th>اللوكيشنات</th><th>من</th><th>إلى</th></tr>${plan.map(([e,l]) => `<tr><td>${esc(e)}</td><td>${l.length}</td><td>${esc(l[0] || "-")}</td><td>${esc(l[l.length-1] || "-")}</td></tr>`).join("")}</table>`;
-    }catch(err){ out.innerHTML = `<div class="msg err">فشل التوزيع: ${esc(err.message)}</div>`; }
-  };
+  if(S.autoShow){ S.autoShow = false; $("#pg").click(); }
+}
+
+function tabAdmins(ab){
+  ab.innerHTML = `<div class="card"><h2>${t("admins")}</h2><p class="sub" style="margin:4px 0 0">${t("adminsHelp")}</p><div id="adl"></div>
+    <label for="nadm">${t("addAdmin")}</label><input id="nadm" type="email" placeholder="name@talabat.com" autocapitalize="none">
+    <label>${t("accessLvl")}</label><div class="seg" role="group"><button type="button" data-lv="std" aria-pressed="${S.lvl === "std"}">${t("roleStd")}</button><button type="button" data-lv="full" aria-pressed="${S.lvl === "full"}">${t("roleFull")}</button></div>
+    <div class="sub" style="margin-top:8px">${t("fullHelp")}</div>
+    <button class="btn pri block" id="addadm">${t("add")}</button><div id="adm"></div></div>`;
+  document.querySelectorAll("[data-lv]").forEach(b => b.onclick = () => { S.lvl = b.dataset.lv; document.querySelectorAll("[data-lv]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
   const loadAdmins = async () => {
     const out = $("#adl");
     try{
       const sn = await getDoc(doc(db,"config","admins"));
-      const list = sn.exists() ? (sn.data().emails || []) : [];
-      out.innerHTML = list.length ? `<table>${list.map(e => `<tr><td>${esc(e)}</td><td><button class="sec" style="padding:2px 8px" data-e="${esc(e)}">شيل</button></td></tr>`).join("")}</table>` : `<small>مفيش أدمنز إضافيين لسه. (الأدمن الأساسي ثابت ومش بيظهر هنا.)</small>`;
+      const d = sn.exists() ? sn.data() : {}, full = d.full || [], std = (d.emails || []).filter(e => !full.includes(e));
+      const rows = full.map(e => [e,true]).concat(std.map(e => [e,false]));
+      out.innerHTML = rows.length ? `<div class="scroll"><table>${rows.map(([e,f]) => `<tr><td>${code(esc(e))}</td><td><span class="chip ${f ? "lime" : ""}">${f ? t("fullChip") : t("stdChip")}</span></td><td style="text-align:end"><button class="btn sec sm" data-e="${esc(e)}">${t("remove")}</button></td></tr>`).join("")}</table></div>` : `<p class="sub">${t("noExtra")}</p>`;
       out.querySelectorAll("button[data-e]").forEach(b => b.onclick = async () => {
-        if(!confirm("تشيل " + b.dataset.e + " من الأدمنز؟")) return;
-        try{ await setDoc(doc(db,"config","admins"), {emails:arrayRemove(b.dataset.e)}, {merge:true}); loadAdmins(); }catch(err){ $("#adm").innerHTML = `<div class="msg err">${esc(err.message)}</div>`; }
+        if(!confirm(t("confirmRemove",{e:b.dataset.e}))) return;
+        try{ await setDoc(doc(db,"config","admins"), {emails:arrayRemove(b.dataset.e), full:arrayRemove(b.dataset.e)}, {merge:true}); loadAdmins(); }
+        catch(err){ $("#adm").innerHTML = msgBox("err", err.message); }
       });
-    }catch(err){ out.innerHTML = `<div class="msg err">${esc(err.message)}</div>`; }
+    }catch(err){ out.innerHTML = msgBox("err", err.message); }
   };
   $("#addadm").onclick = async () => {
     const e = lc($("#nadm").value);
-    if(!e.includes("@")){ alert("اكتب إيميل صحيح"); return; }
+    if(!e.includes("@")){ $("#adm").innerHTML = msgBox("warn", t("badEmail")); return; }
     try{
-      await setDoc(doc(db,"config","admins"), {emails:arrayUnion(e)}, {merge:true});
-      $("#nadm").value = ""; $("#adm").innerHTML = `<div class="msg good">اتضاف ${esc(e)} أدمن. يدخل بالإيميل ده ويلاقي شاشة الأدمن.</div>`; loadAdmins();
-    }catch(err){ $("#adm").innerHTML = `<div class="msg err">${esc(err.message)}</div>`; }
+      const payload = S.lvl === "full" ? {full:arrayUnion(e), emails:arrayRemove(e)} : {emails:arrayUnion(e), full:arrayRemove(e)};
+      await setDoc(doc(db,"config","admins"), payload, {merge:true});
+      $("#nadm").value = ""; $("#adm").innerHTML = msgBox("good", t("adminAdded",{e})); loadAdmins();
+    }catch(err){ $("#adm").innerHTML = msgBox("err", err.message); }
   };
   loadAdmins();
-  loadRounds();
-  if(norm($("#rd2").value)) $("#pg").click();
 }
 </script>
 </body>
