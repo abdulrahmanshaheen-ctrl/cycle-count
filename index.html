@@ -287,6 +287,7 @@ const T = {
   addRow:"Add another user",
   needPw:"Write a password for {u}",
   uNeedName:"Write a username next to the password.",
+  uSaveFail:"The account was created, but it couldn’t be saved to the list ({m}). Publish the latest rules in Firebase, then add it again with the same username and password.",
  },
  ar:{
   appTitle:"جرد المخزن", logout:"خروج", refresh:"تحديث", loading:"ثواني...",
@@ -379,6 +380,7 @@ const T = {
   addRow:"زوّد مستخدم تاني",
   needPw:"اكتب باسورد لـ {u}",
   uNeedName:"اكتب اسم المستخدم جنب الباسورد.",
+  uSaveFail:"الحساب اتعمل، بس ماتحفظش في القايمة ({m}). انشر آخر قواعد في Firebase وبعدين ضيفه تاني بنفس اسم المستخدم والباسورد.",
  }
 };
 let lang = "en";
@@ -1274,7 +1276,7 @@ function tabUsers(ab){
     return r;
   }
   addRow(); $("#uadd").onclick = () => addRow("", "", true);
-  const label = s => s === "created" ? ["lime", t("uCreated")] : s === "adopted" ? ["soft", t("uAdopted")] : s === "exists" ? ["soft", t("uExists")] : s === "bad" ? ["soft", t("uBad")] : ["soft", s.replace(/^error:/, "")];
+  const label = s => s === "created" ? ["lime", t("uCreated")] : s === "adopted" ? ["soft", t("uAdopted")] : s === "exists" ? ["soft", t("uExists")] : s === "bad" ? ["soft", t("uBad")] : s.startsWith("savefail:") ? ["soft", t("uSaveFail",{m:s.slice(9)})] : ["soft", s.replace(/^error:/, "")];
 
   $("#cu").onclick = async () => {
     const out = $("#cr"), items = [...rowsEl().children].map(r => ({el:r, u:lc(r.querySelector(".uu").value), pw:r.querySelector(".up").value.trim()})).filter(x => x.u || x.pw);
@@ -1300,7 +1302,7 @@ function tabUsers(ab){
           try{
             await setDoc(doc(db,"users",u), {username:u, email:em, createdAt:new Date().toISOString(), createdBy:lc(user.email)}, {merge:true});
             await setDoc(doc(db,"userpw",u), {pw});
-          }catch(e){ s = "error:" + e.message; }
+          }catch(e){ s = "savefail:" + e.message; }
         }
         if(s === "created" || s === "adopted") it.el.remove();
         rows.push({u, pw:(s === "created" || s === "adopted") ? pw : "", s});
