@@ -163,7 +163,7 @@ html[dir="rtl"] .go svg{transform:scaleX(-1)}
 <script type="module">
 import {initializeApp,deleteApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,createUserWithEmailAndPassword,updatePassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {getFirestore,doc,getDoc,setDoc,collection,query,where,getDocs,writeBatch,limit,getCountFromServer,arrayUnion,arrayRemove} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {getFirestore,doc,getDoc,setDoc,collection,query,where,getDocs,writeBatch,limit,getCountFromServer,arrayUnion,arrayRemove,increment} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBcB9qlcI1ffeOUhhNKbxNWpk3iq5Ahjrw",
@@ -185,18 +185,10 @@ const T = {
   forAdmins:"Admins", googleBtn:"Continue with Google", adminHint:"Admins sign in with their Google account.",
   wrongCreds:"Wrong username or password.", fillBoth:"Enter your username and password.",
   navCount:"Counting", navAdmin:"Admin",
-  leftLbl:"Locations left", countedLbl:"Counted", round:"Round {r}", assigned:"Assigned {d}", nLines:"Lines: {n}",
+  leftLbl:"Locations left", countedLbl:"Counted", round:"Shift {r}", assigned:"Assigned {d}", nLines:"Lines: {n}",
   emptyLoc:"Empty location, counts as zero", savedQty:"Quantities saved", start:"Start", noneLeft:"All done. You have no locations left.",
-  scanLocT:"Pick a location", scanLocHelp:"Scan the barcode of any location from your list to open it, or type to filter your list.", findLocPh:"Type a location code", notYours:"That location isn’t in your list. It may belong to another counter, or it may already be counted.", noMatch:"No location in your list matches that.",
-  tUsers:"Users", usersTitle:"Add users", usersHelp:"Accounts for the people who count. Each person signs in with a username and password.",
-  usersLines:"One user per line. Write only the username to get a password made for you, or the username, a space, then the password.", usersNeed:"Write at least one username.",
-  createUsers:"Create users", creating:"Creating {n} of {m}…", uCreated:"Created", uAdopted:"Already existed, added to the list",
-  uExists:"Already exists. To add it to the list, write its current password after the username.", uBad:"Username must be 3 to 30 letters, numbers, dots, dashes or underscores.", uShort:"Password must be at least 6 characters.",
-  newAccounts:"Accounts", pwWarn:"Write these passwords down or download them. You can also see them later in the list below.", dlCsv:"Download CSV", copyAll:"Copy", copied:"Copied", colStatus:"Status",
-  usersList:"All users", pwStoreNote:"Passwords are saved so full-access admins can see and change them. Use the generated passwords, never a personal one.", findUser:"Find a user",
-  showPw:"Show passwords", hidePw:"Hide passwords", colUser:"Username", colPass:"Password", colCount:"Locations counted", colLast:"Last location", colLastAt:"Last counted at", notYet:"Not yet", noUsers:"No users yet.",
-  changePw:"Change password", newPw:"New password", genPw:"Generate", savePw:"Save", cancel:"Cancel", pwChanged:"Password changed for {u}", pwFail:"Couldn’t change it: {m}",
-  pwUnknown:"The old password isn’t saved for this user, so it can’t be changed from here.", pwMismatch:"The saved password doesn’t match this account anymore. It may have been changed in Firebase.",
+  scanLocT:"Pick a location", scanLocHelp:"Scan the barcode of any location from your list to open it, or type to filter your list.", findLocPh:"Type a location code",
+  notYours:"That location isn’t in your list. It may belong to someone else, or it may already be counted.", noMatch:"No location in your list matches that.",
   back:"Locations", taskMissing:"This location doesn’t exist.", taskDone:"Location {loc} was already counted and doesn’t need another count.",
   lockTitle:"Confirm the location", lockHelp:"Scan the barcode on the shelf to make sure you’re in the right place.",
   locCode:"Location code", scanBtn:"Scan", confirm:"Confirm", wrongLoc:"That isn’t the location you were given ({v}). Check the shelf label and try again.",
@@ -210,124 +202,138 @@ const T = {
   addCode:"Barcode or item number of the new item", notInMaster:"Not found in the item master", itemName:"Item name (optional)",
   status:"Status", lp:"License plate", lpPh:"Scan or type", addBtn:"Add", needBQ:"Enter the batch and the quantity.",
   camMsg:"Point the camera at the barcode and hold steady", camOk:"Accept", camClose:"Close", camFail:"The camera isn’t working: ",
-  savedOk:"Saved", noQtyYet:"Nothing to save yet.", saveFail:"Save failed: {m}", toastSaved:"Location saved", toastDraft:"Draft saved",
+  noQtyYet:"Nothing to save yet.", saveFail:"Save failed: {m}", toastSaved:"Location saved", toastDraft:"Draft saved",
   finishPending:"{n} lines weren’t counted and will be saved as zero. Continue?", finishAsk:"Finish this location?",
   finishFail:"Save failed: {m}\nYour data is kept on this phone. Try again.",
-  tUpload:"Upload", tDist:"Distribute", tRes:"Results", tAdmins:"Admins",
+  teamT:"Your team", teamDone:"{c} of {n} counted",
+  tUpload:"Upload", tUsers:"Users", tDist:"Distribute", tRes:"Results", tAdmins:"Admins",
   upMasterT:"Item master", upMasterH:"Columns: Bar code, Item number, Description, Image Url (optional)",
   upStockT:"Stock", upStockH:"Columns: Item number, Product name, Batch number, Location, Inventory status, License plate, Physical inventory",
   chooseFile:"Choose file", noFile:"No file chosen", uploadMaster:"Upload item master", imgNote:"Photos come from the Image Url column. Items without a photo show a placeholder.",
   pickMaster:"Choose the master file first.", reading:"Reading the file…", masterNoRows:"No rows have both Bar code and Item number.\nColumns found: {c}",
   writing:"Saving…", masterOk:"Barcodes uploaded: {n}", masterImgOk:"Item photos uploaded: {n}", masterImgNone:"No Image Url column was found, so no photos were uploaded.",
   upFail:"Upload failed: {m}", stockInfo:"Lines: {a} · Locations: {b}", stockRows:"Rows read from the file: {n}", stockLoaded:"(loaded)", stockSaved:"(saved from your last upload)",
-  stockMissing:"Missing columns: {m}\nColumns found: {c}", 
-  distTitle:"Give locations to counters", dOne:"One counter", dMany:"Several", dAuto:"Split evenly",
-  roundName:"Round name", acct:"Counter account", acctHelp:"A username like ahmed, or a full account like ahmed@cc.app",
-  locsLabel:"Locations, one per line. A star works as a wildcard, like 01-A-*", distribute:"Distribute",
-  bulkLabel:"Paste two columns from your sheet: account, then location", orFile:"Or upload a file with Account (or Email) and Location columns",
-  distributeAll:"Distribute all", template:"Download template",
-  autoAccts:"Counter accounts, one per line", autoLocs:"Locations (optional). Leave empty to use every location in the stock file.", splitBtn:"Split evenly and distribute",
-  rounds:"Rounds", colRound:"Round", colCounters:"Counters", colDone:"Done", colLeft:"Left", pick:"Open", refreshRounds:"Refresh",
-  noRounds:"No rounds yet. (Rounds distributed before this update don’t appear here. You can still export them by typing the round name or leaving the round empty.)",
-  fillDist:"Fill in the round, the counter account and the locations.", noStock:"The stock file isn’t loaded, so every location will be created empty (zero). Continue?",
-  confirmOne:"This creates {n} locations for {em}. Continue?", distributing:"Distributing…", distOk:"Distributed {n} locations ({e} of them empty/zero).", distFail:"Distribution failed: {m}",
-  noPairs:"No valid pairs of account and location. Make sure every line has both.", needCols:"The file needs a column named Email (or Account) and a column named Location.\nColumns found: {c}",
-  confirmBulk:"{n} locations will go to {m} counters. Continue?", distributingTo:"Distributing to {em}…", bulkOk:"Distributed {n} locations to {m} counters ({e} empty/zero).",
-  dupNote:"{n} locations were listed for more than one counter. Only the first was used.", skipNote:"{n} rows were skipped because the account or location was missing.",
-  colLocs:"Locations", autoNeed:"Enter the round (above) and at least one account.", needStock:"Load the stock file first (Upload tab).", noLocs:"No locations to distribute.",
-  confirmAuto:"{n} locations will be split across {m} counters (about {b} each). Continue?", autoOk:"Distributed {n} locations.", colFrom:"From", colTo:"To",
-  tplOk:"Template downloaded: {n} locations. Write the account next to each location (leave it blank to skip) and upload it above.", noXlsx:"The Excel library didn’t load. Check your connection or use CSV.",
-  resTitle:"Check progress and export", roundField:"Round (leave empty on export to pull every round)", filterAcct:"Filter by counter (optional)",
-  progress:"Show progress", remainingBtn:"Show remaining", colCounter:"Counter", total:"Total",
+  stockMissing:"Missing columns: {m}\nColumns found: {c}", noXlsx:"The Excel library didn’t load. Check your connection or use CSV.", noSheet:"The file has no sheet named “{s}”.",
+  upLayT:"Locations map", upLayH:"The “Classified” sheet from the DC02 locations file", uploadLay:"Load locations map", pickLay:"Choose the locations file first.",
+  layNoRows:"No locations were found. Columns found: {c}", layOk:"Locations loaded: {n}", layNote:"It is used to pick zone, street, rack and level when you distribute.", laySkipped:"Skipped (couldn’t read their structure): {n}",
+  usersTitle:"Add users", usersHelp:"Accounts for the people who count. You choose each username and password.",
+  usersLines:"One user per line: the username, a space, then the password (at least 6 characters).", createUsers:"Create users",
+  needPwLine:"{u}: write a password after the name, like  {u} 4821ab", pwShort:"{u}: the password needs at least 6 characters", uBad:"Username must be 3 to 30 letters, numbers, dots, dashes or underscores.",
+  creating:"Creating {n} of {m}…", uCreated:"Created", uAdopted:"Already existed, added to the list",
+  uExists:"Already exists with a different password. To add it to the list, write its current password after the username.",
+  newAccounts:"Accounts", dlCsv:"Download CSV", copyAll:"Copy", copied:"Copied", colStatus:"Status", usersNeed:"Write at least one user.",
+  usersList:"All users", pwNote:"Only full-access admins can see and change passwords.", pwNoteView:"You can see the users and what each one did. Passwords and new users are managed by full-access admins.",
+  findUser:"Find a user", showPw:"Show passwords", hidePw:"Hide passwords", colUser:"Username", colPass:"Password", colCount:"Locations counted", colLast:"Last location", colLastAt:"Last counted at", notYet:"Not yet", noUsers:"No users yet.",
+  changePw:"Change password", newPw:"New password", savePw:"Save", cancel:"Cancel", pwChanged:"Password changed for {u}", pwFail:"Couldn’t change it: {m}",
+  pwUnknown:"The old password isn’t saved for this user, so it can’t be changed from here.", pwMismatch:"The saved password doesn’t match this account anymore. It may have been changed in Firebase.",
+  usersReport:"Download users report", reportBusy:"Preparing the report…", repUsers:"Users", repShifts:"By shift", reportOk:"Report downloaded.",
+  dWhen:"When", dDay:"Day", dShift:"Shift", shift1:"Shift 1", shift2:"Shift 2", dRound:"This assignment is called: {r}",
+  dWho:"Who", dLead:"Lead", dLeadPh:"Choose the lead", dMembers:"People under the lead", dMembersHelp:"The locations are split evenly between the lead and the people under him, in rack order. The lead counts too.",
+  dNoUsers:"There are no users yet. Add them in the Users tab first.",
+  dWhere:"Where", zOld:"Old Zone", zNew:"New Zone", zTower:"Tower", zAC:"AC Room", zOther:"Ground (outside the zones)",
+  dStreets:"Streets", dRooms:"Rooms", dGroups:"Areas", dAll:"All", dHeight:"Height", hHigh:"High", hGround:"Ground", hBoth:"Both",
+  dRacks:"Racks", dFrom:"From", dTo:"To", dRange:"Racks {a} to {b} in your choice", dLevels:"Levels", dSkip:"Skip locations the system says are empty",
+  dTotal:"Locations in this assignment", dPickStreet:"Pick at least one option above.", dNeedLead:"Choose the lead first.", dAssign:"Assign to the team",
+  dMapNeeded:"Load the locations map first (Upload tab).", dMapAsk:"Ask a full-access admin to load the locations map.", dMapLoading:"Loading the locations map…",
+  dStockGap:"{n} locations in the stock file aren’t in the locations map, so they can’t be assigned here.",
+  dConfirm:"Assign {n} locations to {p} people for {r}?", noStock:"The stock file isn’t loaded, so every location will be created empty (zero). Continue?",
+  distributing:"Assigning…", distFail:"Assignment failed: {m}", dDone:"Assigned {n} locations to {p} people (about {each} each).",
+  dSkipped:"{n} locations were skipped because they were already counted in this shift.", dMoved:"{n} locations were taken from an earlier assignment in this shift.", dNoCheck:"Couldn’t check for locations that were already counted.",
+  dAllOfArea:"The whole area", dStreet:"{s}", dStreetsMany:"{s}", dRacksTxt:"Racks {a}–{b}", dLevelsTxt:"Levels {l}",
+  dList:"Assignments for this day", dNone:"No assignments yet.", dTeamLine:"{n} locations", dDoneOf:"{c} of {n} counted",
+  resTitle:"Check progress and export", resDay:"Day", resShift:"Shift", resAll:"Both shifts", filterAcct:"Filter by person (optional)",
+  progress:"Show progress", remainingBtn:"Show remaining", colTeamLead:"Lead", colPerson:"Person", colArea:"Area", colDone:"Done", colLeft:"Left", total:"Total",
   diffOnly:"Only lines with a difference", exportXlsx:"Export Excel", exportCsv:"Export CSV",
-  dangerT:"Danger zone", dangerH:"These actions affect every counter in the round.", cancelRem:"Cancel remaining locations", delRound:"Delete this round", delAll:"Delete everything",
-  pickRound:"Choose a round from the list, or type its name. Only export accepts an empty round.", counting:"Counting…",
-  noCounters:"No counters are recorded for this round. (Rounds distributed before this update may have no summary. Distribute them again.)",
-  typeAcct:"Type the counter’s account in the field above, then press Remaining.", fetching:"Fetching…", remainingOn:"Remaining for {em}: {n}", first500:"(first 500)", finishedAll:"{em} finished every location.",
-  confirmCancel:"This cancels every location in round {r}{who} that hasn’t been counted yet. They disappear from counters and counted data isn’t affected. Continue?", forWho:" for {em}",
-  cancelling:"Cancelled {n}…", cancelledOk:"Cancelled {n} remaining locations.", pickRoundFirst:"Choose the round first.", delWord:"DELETE",
-  confirmWipeRound:"This deletes round “{r}” completely (counted and remaining). Type: DELETE", confirmWipeAll:"This deletes every round and every recorded count (the item master is kept). Type: DELETE",
-  deleting:"Deleted {n}…", wipedRound:"Round {r} deleted ({n} locations).", wipedAll:"Everything deleted ({n} documents). Start fresh.",
+  dangerT:"Danger zone", dangerH:"These actions affect everyone in the shift.", cancelRem:"Cancel remaining locations", delShift:"Delete this shift", delAll:"Delete everything",
+  pickDay:"Choose the day first.", counting:"Counting…", noTeams:"No assignments for this day and shift.",
+  typeAcct:"Type the person’s username in the field above, then press Show remaining.", fetching:"Fetching…", remainingOn:"Remaining for {em}: {n}", first500:"(first 500)", finishedAll:"{em} finished every location.",
+  confirmCancel:"This cancels every location in {r}{who} that hasn’t been counted yet. They disappear from people’s lists and counted data isn’t affected. Continue?", forWho:" for {em}",
+  cancelling:"Cancelled {n}…", cancelledOk:"Cancelled {n} remaining locations.", delWord:"DELETE",
+  confirmWipeShift:"This deletes {r} completely (counted and remaining). Type: DELETE", confirmWipeAll:"This deletes every shift and every recorded count (the item master and locations map are kept). Type: DELETE",
+  deleting:"Deleted {n}…", wipedShift:"Deleted ({n} locations).", wipedAll:"Everything deleted ({n} documents). Start fresh.",
   exportInfo:"Locations: {t} · Lines: {n}", exportXlsxInfo:"Locations: {t}. Journal sheet: {j} lines (stock items).", exportAdded:"Sheet “Added - need setup”: {a} added lines that need a batch or item set up in D365 before the journal.",
   admins:"Admins", adminsHelp:"Admins sign in with Google. The main admin is fixed and doesn’t appear here.", addAdmin:"Add an admin (email)", add:"Add", remove:"Remove",
   fullChip:"Full access", stdChip:"Standard", accessLvl:"Access level", roleStd:"Standard", roleFull:"Full access",
-  fullHelp:"Full access can also upload files and manage admins. Standard admins can only distribute and view results.",
+  fullHelp:"Full access can also upload files, create users and manage admins. Standard admins can distribute, view results and see users.",
   noExtra:"No extra admins yet.", adminAdded:"{e} was added. They sign in with that email.", badEmail:"Enter a valid email.", confirmRemove:"Remove {e} from the admins?"
  },
  ar:{
-  appTitle:"جرد المخزن", logout:"تسجيل الخروج", refresh:"تحديث", loading:"جارٍ التحميل...",
-  signinTitle:"أهلًا بعودتك", signinSub:"سجّل الدخول لتبدأ الجرد.", username:"اسم المستخدم", password:"كلمة المرور", signin:"دخول",
-  forAdmins:"المشرفون", googleBtn:"المتابعة بحساب Google", adminHint:"المشرفون يدخلون بحساب Google الخاص بهم.",
-  wrongCreds:"اسم المستخدم أو كلمة المرور غير صحيحة.", fillBoth:"أدخل اسم المستخدم وكلمة المرور.",
+  appTitle:"جرد المخزن", logout:"خروج", refresh:"تحديث", loading:"ثواني...",
+  signinTitle:"أهلاً بيك", signinSub:"ادخل عشان تبدأ الجرد.", username:"اسم المستخدم", password:"الباسورد", signin:"دخول",
+  forAdmins:"للمشرفين", googleBtn:"دخول بحساب Google", adminHint:"المشرفين بيدخلوا بحساب Google بتاعهم.",
+  wrongCreds:"اسم المستخدم أو الباسورد غلط.", fillBoth:"اكتب اسم المستخدم والباسورد.",
   navCount:"الجرد", navAdmin:"الإدارة",
-  leftLbl:"المواقع المتبقية", countedLbl:"تم جردها", round:"الجولة {r}", assigned:"تم التوزيع {d}", nLines:"عدد الأسطر: {n}",
-  emptyLoc:"موقع فارغ، يُسجَّل بالصفر", savedQty:"الكميات محفوظة", start:"ابدأ", noneLeft:"انتهيت. لا توجد مواقع متبقية لك.",
-  scanLocT:"اختيار موقع", scanLocHelp:"امسح باركود أي موقع من قائمتك لفتحه، أو اكتب لتصفية القائمة.", findLocPh:"اكتب رمز الموقع", notYours:"هذا الموقع ليس في قائمتك. قد يكون مع عامل آخر، أو تم جرده بالفعل.", noMatch:"لا يوجد موقع في قائمتك يطابق ما كتبته.",
-  tUsers:"المستخدمون", usersTitle:"إضافة مستخدمين", usersHelp:"حسابات للأشخاص الذين يقومون بالجرد. يدخل كل شخص باسم مستخدم وكلمة مرور.",
-  usersLines:"مستخدم في كل سطر. اكتب اسم المستخدم فقط لإنشاء كلمة مرور تلقائية، أو اكتب اسم المستخدم ثم مسافة ثم كلمة المرور.", usersNeed:"اكتب اسم مستخدم واحدًا على الأقل.",
-  createUsers:"إنشاء المستخدمين", creating:"جارٍ إنشاء {n} من {m}...", uCreated:"تم الإنشاء", uAdopted:"كان موجودًا وتمت إضافته للقائمة",
-  uExists:"موجود بالفعل. لإضافته للقائمة اكتب كلمة مروره الحالية بعد اسم المستخدم.", uBad:"اسم المستخدم من 3 إلى 30 حرفًا أو رقمًا أو نقطة أو شرطة أو شرطة سفلية.", uShort:"كلمة المرور 6 أحرف على الأقل.",
-  newAccounts:"الحسابات", pwWarn:"سجّل كلمات المرور هذه أو نزّلها. يمكنك أيضًا رؤيتها لاحقًا في القائمة بالأسفل.", dlCsv:"تحميل CSV", copyAll:"نسخ", copied:"تم النسخ", colStatus:"الحالة",
-  usersList:"كل المستخدمين", pwStoreNote:"تُحفظ كلمات المرور ليتمكن المشرفون أصحاب الصلاحيات الكاملة من رؤيتها وتغييرها. استخدم كلمات المرور التلقائية ولا تستخدم كلمة مرور شخصية.", findUser:"بحث عن مستخدم",
-  showPw:"إظهار كلمات المرور", hidePw:"إخفاء كلمات المرور", colUser:"اسم المستخدم", colPass:"كلمة المرور", colCount:"المواقع المجرودة", colLast:"آخر موقع", colLastAt:"وقت آخر جرد", notYet:"لم يبدأ بعد", noUsers:"لا يوجد مستخدمون بعد.",
-  changePw:"تغيير كلمة المرور", newPw:"كلمة المرور الجديدة", genPw:"إنشاء تلقائي", savePw:"حفظ", cancel:"إلغاء", pwChanged:"تم تغيير كلمة مرور {u}", pwFail:"تعذر التغيير: {m}",
-  pwUnknown:"كلمة المرور القديمة غير محفوظة لهذا المستخدم، لذلك لا يمكن تغييرها من هنا.", pwMismatch:"كلمة المرور المحفوظة لم تعد مطابقة لهذا الحساب. ربما تم تغييرها من Firebase.",
-  back:"المواقع", taskMissing:"هذا الموقع غير موجود.", taskDone:"تم جرد الموقع {loc} من قبل ولا يحتاج إلى جرد مرة أخرى.",
-  lockTitle:"تأكيد الموقع", lockHelp:"امسح الباركود الموجود على الرف للتأكد أنك في المكان الصحيح.",
-  locCode:"رمز الموقع", scanBtn:"مسح", confirm:"تأكيد", wrongLoc:"هذا ليس الموقع المطلوب ({v}). تأكد من الملصق على الرف وحاول مرة أخرى.",
-  openLbl:"مفتوح", findItem:"البحث عن صنف", findHelp:"امسح الباركود أو اكتب رقم الصنف", itemPh:"رقم الصنف أو الباركود",
-  search:"بحث", addItem:"إضافة صنف", batch:"الباتش", added:"مضاف", qty:"الكمية", linesCounted:"الأسطر المجرودة: {c} / {n}",
-  finish:"إنهاء الموقع", saveDraft:"حفظ مؤقت",
-  multiBatch:"لهذا الصنف أكثر من باتش. أدخل كمية لكل باتش. الأسطر الفارغة تُسجَّل بالصفر.",
-  notOnLoc:"هذا الصنف غير مسجل لهذا الموقع. استخدم زر «إضافة صنف» لإضافته.",
-  emptyLines:"هذا الموقع فارغ. إذا وجدت أي صنف فامسحه وأضفه.",
-  dec:"إنقاص", inc:"زيادة", photosOn:"الصور: مفعّلة", photosOff:"الصور: متوقفة", tapZoom:"تكبير الصورة", noImg:"لا توجد صورة لهذا الصنف", close:"إغلاق",
-  addCode:"باركود الصنف الجديد أو رقمه", notInMaster:"غير موجود في ملف الأصناف", itemName:"اسم الصنف (اختياري)",
-  status:"الحالة", lp:"رقم البالتة (License plate)", lpPh:"امسح أو اكتب", addBtn:"إضافة", needBQ:"أدخل الباتش والكمية.",
-  camMsg:"وجّه الكاميرا نحو الباركود وثبّت يدك", camOk:"اعتماد", camClose:"إغلاق", camFail:"الكاميرا لا تعمل: ",
-  savedOk:"تم الحفظ", noQtyYet:"لا توجد كميات للحفظ بعد.", saveFail:"فشل الحفظ: {m}", toastSaved:"تم حفظ الموقع", toastDraft:"تم الحفظ المؤقت",
-  finishPending:"يوجد {n} من الأسطر لم يتم جردها وسيتم تسجيلها بصفر. هل تريد المتابعة؟", finishAsk:"هل تريد إنهاء هذا الموقع؟",
-  finishFail:"فشل الحفظ: {m}\nبياناتك محفوظة على هذا الجهاز، حاول مرة أخرى.",
-  tUpload:"رفع الملفات", tDist:"التوزيع", tRes:"النتائج", tAdmins:"المشرفون",
+  leftLbl:"لوكيشن متبقي", countedLbl:"لوكيشن اتجرد", round:"شيفت {r}", assigned:"اتوزّع {d}", nLines:"فيه {n} سطر",
+  emptyLoc:"لوكيشن فاضي، هيتسجل صفر", savedQty:"فيه كميات محفوظة", start:"ابدأ", noneLeft:"خلّصت كل اللوكيشنات اللي عليك.",
+  scanLocT:"اختار لوكيشن", scanLocHelp:"امسح باركود أي لوكيشن من اللي عليك عشان تفتحه، أو اكتب جزء من الكود عشان تفلتر.", findLocPh:"اكتب كود اللوكيشن",
+  notYours:"اللوكيشن ده مش في قايمتك. يمكن مع حد تاني، أو اتجرد قبل كده.", noMatch:"مفيش لوكيشن في قايمتك بيطابق اللي كتبته.",
+  back:"اللوكيشنات", taskMissing:"اللوكيشن ده مش موجود.", taskDone:"اللوكيشن {loc} اتجرد قبل كده ومش محتاج جرد تاني.",
+  lockTitle:"تأكيد اللوكيشن", lockHelp:"امسح الباركود اللي على الرف عشان تتأكد إنك في المكان الصح.",
+  locCode:"كود اللوكيشن", scanBtn:"مسح", confirm:"تأكيد", wrongLoc:"ده مش اللوكيشن المطلوب ({v}). راجع الاستيكر اللي على الرف وجرّب تاني.",
+  openLbl:"مفتوح", findItem:"دوّر على صنف", findHelp:"امسح الباركود أو اكتب رقم الصنف", itemPh:"رقم الصنف أو الباركود",
+  search:"بحث", addItem:"إضافة صنف", batch:"الباتش", added:"مضاف", qty:"الكمية", linesCounted:"اتجرد {c} من {n}",
+  finish:"خلّصت اللوكيشن", saveDraft:"حفظ مؤقت",
+  multiBatch:"الصنف ده ليه أكتر من باتش. اكتب كمية لكل باتش. اللي هتسيبه فاضي هيتسجل صفر.",
+  notOnLoc:"الصنف ده مش مسجل على اللوكيشن ده. دوس «إضافة صنف» عشان تضيفه.",
+  emptyLines:"اللوكيشن ده فاضي. لو لقيت أي صنف امسحه وضيفه.",
+  dec:"أنقص", inc:"زوّد", photosOn:"الصور: شغالة", photosOff:"الصور: مقفولة", tapZoom:"كبّر الصورة", noImg:"مفيش صورة للصنف ده", close:"قفل",
+  addCode:"باركود الصنف الجديد أو رقمه", notInMaster:"مش موجود في ملف الأصناف", itemName:"اسم الصنف (اختياري)",
+  status:"الحالة", lp:"رقم البالتة (License plate)", lpPh:"امسح أو اكتب", addBtn:"إضافة", needBQ:"اكتب الباتش والكمية.",
+  camMsg:"وجّه الكاميرا على الباركود وثبّت إيدك", camOk:"اعتماد", camClose:"قفل", camFail:"الكاميرا مش شغالة: ",
+  noQtyYet:"مفيش كميات تتحفظ لسه.", saveFail:"الحفظ فشل: {m}", toastSaved:"اتحفظ اللوكيشن", toastDraft:"اتحفظ مؤقتًا",
+  finishPending:"فيه {n} سطر ما اتجردوش وهيتسجلوا صفر. تكمّل؟", finishAsk:"تخلّص اللوكيشن ده؟",
+  finishFail:"الحفظ فشل: {m}\nبياناتك محفوظة على التليفون. جرّب تاني.",
+  teamT:"الفريق بتاعك", teamDone:"اتجرد {c} من {n}",
+  tUpload:"رفع الملفات", tUsers:"المستخدمين", tDist:"التوزيع", tRes:"النتايج", tAdmins:"المشرفين",
   upMasterT:"ملف الأصناف (الماستر)", upMasterH:"الأعمدة: Bar code, Item number, Description، وImage Url (اختياري)",
-  upStockT:"ملف المخزون (الستوك)", upStockH:"الأعمدة المطلوبة: Item number, Product name, Batch number, Location, Inventory status, License plate, Physical inventory",
-  chooseFile:"اختيار ملف", noFile:"لم يتم اختيار ملف", uploadMaster:"رفع ملف الأصناف", imgNote:"تؤخذ الصور من عمود Image Url. الأصناف التي بلا صورة تظهر بعلامة بديلة.",
-  pickMaster:"اختر ملف الأصناف أولًا.", reading:"جارٍ قراءة الملف...", masterNoRows:"لا توجد صفوف تحتوي على Bar code وItem number.\nالأعمدة الموجودة: {c}",
-  writing:"جارٍ الحفظ...", masterOk:"الباركودات المرفوعة: {n}", masterImgOk:"صور الأصناف المرفوعة: {n}", masterImgNone:"لم يتم العثور على عمود Image Url، لذلك لم تُرفع صور.",
-  upFail:"فشل الرفع: {m}", stockInfo:"الأسطر: {a} · المواقع: {b}", stockRows:"الصفوف المقروءة من الملف: {n}", stockLoaded:"(تم التحميل)", stockSaved:"(محفوظ من آخر رفع)",
-  stockMissing:"أعمدة ناقصة: {m}\nالأعمدة الموجودة: {c}",
-  distTitle:"توزيع المواقع على عمال الجرد", dOne:"عامل واحد", dMany:"عدة عمال", dAuto:"تقسيم متساوٍ",
-  roundName:"اسم الجولة", acct:"حساب عامل الجرد", acctHelp:"اسم مستخدم مثل ahmed، أو حساب كامل مثل ahmed@cc.app",
-  locsLabel:"المواقع، موقع في كل سطر. يمكن استخدام * مثل 01-A-*", distribute:"توزيع",
-  bulkLabel:"الصق عمودين من الشيت: الحساب ثم الموقع", orFile:"أو ارفع ملفًا يحتوي على عمودي Account (أو Email) وLocation",
-  distributeAll:"توزيع الكل", template:"تحميل نموذج التوزيع",
-  autoAccts:"حسابات عمال الجرد، حساب في كل سطر", autoLocs:"المواقع (اختياري). اتركها فارغة لاستخدام كل مواقع ملف المخزون.", splitBtn:"تقسيم متساوٍ وتوزيع",
-  rounds:"الجولات", colRound:"الجولة", colCounters:"العمال", colDone:"المنتهي", colLeft:"المتبقي", pick:"فتح", refreshRounds:"تحديث",
-  noRounds:"لا توجد جولات بعد. (الجولات التي وُزّعت قبل هذا التحديث لا تظهر هنا، ويمكنك تصديرها بكتابة اسم الجولة أو بترك الجولة فارغة.)",
-  fillDist:"أكمل اسم الجولة وحساب العامل والمواقع.", noStock:"لم يتم تحميل ملف المخزون، لذلك ستُنشأ كل المواقع فارغة (بالصفر). هل تريد المتابعة؟",
-  confirmOne:"سيتم إنشاء {n} من المواقع للعامل {em}. هل تريد المتابعة؟", distributing:"جارٍ التوزيع...", distOk:"تم توزيع {n} من المواقع (منها {e} فارغة/صفر).", distFail:"فشل التوزيع: {m}",
-  noPairs:"لا توجد أزواج صالحة (حساب وموقع). تأكد أن كل سطر يحتوي على الاثنين.", needCols:"يجب أن يحتوي الملف على عمود باسم Email (أو Account) وعمود باسم Location.\nالأعمدة الموجودة: {c}",
-  confirmBulk:"سيتم توزيع {n} من المواقع على {m} من العمال. هل تريد المتابعة؟", distributingTo:"جارٍ التوزيع على {em}...", bulkOk:"تم توزيع {n} من المواقع على {m} من العمال (منها {e} فارغة/صفر).",
-  dupNote:"{n} من المواقع وردت لأكثر من عامل. تم اعتماد الأول فقط.", skipNote:"تم تخطي {n} من الصفوف لأن الحساب أو الموقع ناقص.",
-  colLocs:"المواقع", autoNeed:"أدخل اسم الجولة (بالأعلى) وحسابًا واحدًا على الأقل.", needStock:"حمّل ملف المخزون أولًا (تبويب رفع الملفات).", noLocs:"لا توجد مواقع للتوزيع.",
-  confirmAuto:"سيتم تقسيم {n} من المواقع على {m} من العمال (حوالي {b} لكل عامل). هل تريد المتابعة؟", autoOk:"تم توزيع {n} من المواقع.", colFrom:"من", colTo:"إلى",
-  tplOk:"تم تحميل النموذج: {n} من المواقع. اكتب الحساب بجانب كل موقع (اتركه فارغًا للتخطي) ثم ارفعه بالأعلى.", noXlsx:"لم يتم تحميل مكتبة Excel. تأكد من الاتصال أو استخدم CSV.",
-  resTitle:"متابعة التقدم والتصدير", roundField:"الجولة (اتركها فارغة عند التصدير لسحب كل الجولات)", filterAcct:"تصفية حسب العامل (اختياري)",
-  progress:"عرض التقدم", remainingBtn:"عرض المتبقي", colCounter:"العامل", total:"الإجمالي",
-  diffOnly:"الأسطر التي بها فرق فقط", exportXlsx:"تصدير Excel", exportCsv:"تصدير CSV",
-  dangerT:"منطقة الخطر", dangerH:"هذه الإجراءات تؤثر على جميع العمال في الجولة.", cancelRem:"إلغاء المواقع المتبقية", delRound:"حذف هذه الجولة", delAll:"حذف كل شيء",
-  pickRound:"اختر جولة من القائمة أو اكتب اسمها. التصدير فقط يقبل جولة فارغة.", counting:"جارٍ الحساب...",
-  noCounters:"لا يوجد عمال مسجلون لهذه الجولة. (الجولات التي وُزّعت قبل هذا التحديث قد لا يظهر لها ملخص. أعد توزيعها.)",
-  typeAcct:"اكتب حساب العامل في الحقل بالأعلى ثم اضغط عرض المتبقي.", fetching:"جارٍ الجلب...", remainingOn:"المتبقي لدى {em}: {n}", first500:"(أول 500)", finishedAll:"{em} أنهى كل مواقعه.",
-  confirmCancel:"سيتم إلغاء كل المواقع التي لم يتم جردها بعد في الجولة {r}{who}. ستختفي من عند العمال ولا تتأثر البيانات التي تم جردها. هل تريد المتابعة؟", forWho:" للعامل {em}",
-  cancelling:"تم إلغاء {n}...", cancelledOk:"تم إلغاء {n} من المواقع المتبقية.", pickRoundFirst:"اختر الجولة أولًا.", delWord:"حذف",
-  confirmWipeRound:"سيتم حذف الجولة «{r}» بالكامل (المجرود والمتبقي). اكتب: حذف", confirmWipeAll:"سيتم حذف كل الجولات وكل الجرد المسجل (ملف الأصناف لن يُحذف). اكتب: حذف",
-  deleting:"تم حذف {n}...", wipedRound:"تم حذف الجولة {r} ({n} من المواقع).", wipedAll:"تم حذف كل شيء ({n} من المستندات). ابدأ من جديد.",
-  exportInfo:"المواقع: {t} · الأسطر: {n}", exportXlsxInfo:"المواقع: {t}. ورقة Journal: {j} من الأسطر (أصناف المخزون).", exportAdded:"ورقة «Added - need setup»: {a} من الأسطر المضافة تحتاج إلى تجهيز باتش أو صنف في D365 قبل الجورنال.",
-  admins:"المشرفون", adminsHelp:"المشرفون يدخلون بحساب Google. المشرف الأساسي ثابت ولا يظهر هنا.", addAdmin:"إضافة مشرف (البريد الإلكتروني)", add:"إضافة", remove:"إزالة",
+  upStockT:"ملف المخزون (الستوك)", upStockH:"الأعمدة: Item number, Product name, Batch number, Location, Inventory status, License plate, Physical inventory",
+  chooseFile:"اختار ملف", noFile:"لسه مختارتش ملف", uploadMaster:"ارفع ملف الأصناف", imgNote:"الصور بتتاخد من عمود Image Url. الصنف اللي من غير صورة بيظهر بعلامة بدل الصورة.",
+  pickMaster:"اختار ملف الأصناف الأول.", reading:"بقرا الملف...", masterNoRows:"مفيش صفوف فيها Bar code و Item number مع بعض.\nالأعمدة الموجودة: {c}",
+  writing:"بحفظ...", masterOk:"الباركودات اللي اترفعت: {n}", masterImgOk:"صور الأصناف اللي اترفعت: {n}", masterImgNone:"مفيش عمود Image Url في الملف، فمترفعتش صور.",
+  upFail:"الرفع فشل: {m}", stockInfo:"السطور: {a} · اللوكيشنات: {b}", stockRows:"الصفوف اللي اتقرت من الملف: {n}", stockLoaded:"(اتحمّل)", stockSaved:"(محفوظ من آخر رفع)",
+  stockMissing:"أعمدة ناقصة: {m}\nالأعمدة الموجودة: {c}", noXlsx:"مكتبة Excel ماتحمّلتش. اتأكد من النت أو استخدم CSV.", noSheet:"الملف مفيهوش شيت اسمه «{s}».",
+  upLayT:"خريطة اللوكيشنات", upLayH:"شيت «Classified» من ملف DC02 locations", uploadLay:"حمّل خريطة اللوكيشنات", pickLay:"اختار ملف اللوكيشنات الأول.",
+  layNoRows:"ملقيتش لوكيشنات. الأعمدة الموجودة: {c}", layOk:"اللوكيشنات اللي اتحمّلت: {n}", layNote:"بنستخدمها عشان تختار الزون والشارع والراك والليفل وقت التوزيع.", laySkipped:"اتخطّى (مقدرتش أفهم ترتيبها): {n}",
+  usersTitle:"إضافة مستخدمين", usersHelp:"حسابات للناس اللي هتجرد. إنت اللي بتحدد اسم المستخدم والباسورد لكل واحد.",
+  usersLines:"اكتب مستخدم في كل سطر: اسم المستخدم، مسافة، وبعدين الباسورد (6 حروف أو أرقام على الأقل).", createUsers:"اعمل المستخدمين",
+  needPwLine:"{u}: اكتب باسورد بعد الاسم، زي  {u} 4821ab", pwShort:"{u}: الباسورد لازم يكون 6 حروف أو أكتر", uBad:"اسم المستخدم من 3 لـ 30 حرف أو رقم أو نقطة أو شرطة.",
+  creating:"بعمل {n} من {m}...", uCreated:"اتعمل", uAdopted:"كان موجود واتضاف للقايمة",
+  uExists:"موجود قبل كده بباسورد تاني. عشان تضيفه للقايمة اكتب باسورده الحالي بعد اسم المستخدم.",
+  newAccounts:"الحسابات", dlCsv:"تحميل CSV", copyAll:"نسخ", copied:"اتنسخ", colStatus:"الحالة", usersNeed:"اكتب مستخدم واحد على الأقل.",
+  usersList:"كل المستخدمين", pwNote:"المشرفين اللي صلاحياتهم كاملة بس هما اللي بيشوفوا الباسورد ويغيّروه.", pwNoteView:"تقدر تشوف المستخدمين وكل واحد عمل إيه. الباسوردات والمستخدمين الجداد بيديرهم المشرفين أصحاب الصلاحيات الكاملة.",
+  findUser:"دوّر على مستخدم", showPw:"أظهر الباسوردات", hidePw:"أخفي الباسوردات", colUser:"اسم المستخدم", colPass:"الباسورد", colCount:"اللوكيشنات اللي جردها", colLast:"آخر لوكيشن", colLastAt:"وقت آخر جرد", notYet:"لسه", noUsers:"مفيش مستخدمين لسه.",
+  changePw:"غيّر الباسورد", newPw:"الباسورد الجديد", savePw:"حفظ", cancel:"إلغاء", pwChanged:"اتغيّر باسورد {u}", pwFail:"معرفتش أغيّره: {m}",
+  pwUnknown:"الباسورد القديم مش محفوظ للمستخدم ده، فمش هينفع يتغيّر من هنا.", pwMismatch:"الباسورد المحفوظ مبقاش مطابق للحساب. ممكن يكون اتغيّر من Firebase.",
+  usersReport:"نزّل تقرير المستخدمين", reportBusy:"بجهّز التقرير...", repUsers:"المستخدمين", repShifts:"حسب الشيفت", reportOk:"التقرير اتنزّل.",
+  dWhen:"إمتى؟", dDay:"اليوم", dShift:"الشيفت", shift1:"الشيفت الأول", shift2:"الشيفت التاني", dRound:"التوزيع ده اسمه: {r}",
+  dWho:"مين هيجرد؟", dLead:"المسؤول", dLeadPh:"اختار المسؤول", dMembers:"الناس اللي تحت المسؤول", dMembersHelp:"اللوكيشنات بتتقسم بالتساوي بين المسؤول والناس اللي تحته، بترتيب الراكات. والمسؤول بيجرد معاهم كمان.",
+  dNoUsers:"مفيش مستخدمين لسه. ضيفهم من تاب المستخدمين الأول.",
+  dWhere:"فين؟", zOld:"الزون القديم", zNew:"الزون الجديد", zTower:"Tower (الأبراج)", zAC:"غرفة الـ AC", zOther:"الأرضي البعيد (برّه الزونات)",
+  dStreets:"الشوارع", dRooms:"الغرف", dGroups:"المناطق", dAll:"الكل", dHeight:"الارتفاع", hHigh:"عالي", hGround:"أرضي", hBoth:"الاتنين",
+  dRacks:"الراكات", dFrom:"من", dTo:"إلى", dRange:"الراكات من {a} لـ {b} في اللي اخترته", dLevels:"الليفلز", dSkip:"سيب اللوكيشنات اللي السيستم شايفها فاضية",
+  dTotal:"عدد اللوكيشنات في التوزيع ده", dPickStreet:"اختار حاجة واحدة على الأقل من اللي فوق.", dNeedLead:"اختار المسؤول الأول.", dAssign:"وزّع على الفريق",
+  dMapNeeded:"حمّل خريطة اللوكيشنات الأول (من تاب رفع الملفات).", dMapAsk:"اطلب من مشرف صلاحياته كاملة يحمّل خريطة اللوكيشنات.", dMapLoading:"بحمّل خريطة اللوكيشنات...",
+  dStockGap:"فيه {n} لوكيشن في ملف المخزون مش موجودين في خريطة اللوكيشنات، فمش هينفع تتوزع من هنا.",
+  dConfirm:"توزّع {n} لوكيشن على {p} أفراد في {r}؟", noStock:"ملف المخزون مش متحمّل، فكل اللوكيشنات هتتعمل فاضية (صفر). تكمّل؟",
+  distributing:"بوزّع...", distFail:"التوزيع فشل: {m}", dDone:"اتوزّع {n} لوكيشن على {p} أفراد (حوالي {each} لكل واحد).",
+  dSkipped:"{n} لوكيشن اتخطّوا لأنهم اتجردوا قبل كده في الشيفت ده.", dMoved:"{n} لوكيشن اتاخدوا من توزيع سابق في نفس الشيفت.", dNoCheck:"معرفتش أراجع اللوكيشنات اللي اتجردت قبل كده.",
+  dAllOfArea:"المنطقة كلها", dStreet:"{s}", dStreetsMany:"{s}", dRacksTxt:"راكات {a}–{b}", dLevelsTxt:"ليفل {l}",
+  dList:"توزيعات اليوم ده", dNone:"مفيش توزيعات لسه.", dTeamLine:"{n} لوكيشن", dDoneOf:"اتجرد {c} من {n}",
+  resTitle:"متابعة الشغل والتصدير", resDay:"اليوم", resShift:"الشيفت", resAll:"الشيفتين", filterAcct:"فلتر بالشخص (اختياري)",
+  progress:"اعرض التقدم", remainingBtn:"اعرض المتبقي", colTeamLead:"المسؤول", colPerson:"الشخص", colArea:"المنطقة", colDone:"اتجرد", colLeft:"متبقي", total:"الإجمالي",
+  diffOnly:"الأسطر اللي فيها فرق بس", exportXlsx:"تصدير Excel", exportCsv:"تصدير CSV",
+  dangerT:"منطقة خطر", dangerH:"الأوامر دي بتأثر على كل الناس في الشيفت.", cancelRem:"إلغاء اللوكيشنات المتبقية", delShift:"امسح الشيفت ده", delAll:"امسح كل حاجة",
+  pickDay:"اختار اليوم الأول.", counting:"بحسب...", noTeams:"مفيش توزيعات في اليوم والشيفت ده.",
+  typeAcct:"اكتب اسم مستخدم الشخص في الخانة اللي فوق وبعدين دوس اعرض المتبقي.", fetching:"بجيب...", remainingOn:"المتبقي مع {em}: {n}", first500:"(أول 500)", finishedAll:"{em} خلّص كل لوكيشناته.",
+  confirmCancel:"ده هيلغي كل اللوكيشنات اللي لسه ما اتجردتش في {r}{who}. هتختفي من عند الناس، واللي اتجرد قبل كده مش هيتأثر. تكمّل؟", forWho:" للمستخدم {em}",
+  cancelling:"اتلغى {n}...", cancelledOk:"اتلغى {n} لوكيشن متبقي.", delWord:"مسح",
+  confirmWipeShift:"ده هيمسح {r} بالكامل (اللي اتجرد واللي متبقي). اكتب: مسح", confirmWipeAll:"ده هيمسح كل الشيفتات وكل الجرد المسجل (ملف الأصناف وخريطة اللوكيشنات مش هيتمسحوا). اكتب: مسح",
+  deleting:"اتمسح {n}...", wipedShift:"اتمسح ({n} لوكيشن).", wipedAll:"اتمسح كل حاجة ({n} مستند). ابدأ من الأول.",
+  exportInfo:"اللوكيشنات: {t} · السطور: {n}", exportXlsxInfo:"اللوكيشنات: {t}. شيت Journal: {j} سطر (أصناف المخزون).", exportAdded:"شيت «Added - need setup»: {a} سطر مضاف محتاج تجهيز باتش أو صنف في D365 قبل الجورنال.",
+  admins:"المشرفين", adminsHelp:"المشرفين بيدخلوا بحساب Google. المشرف الأساسي ثابت ومش بيظهر هنا.", addAdmin:"إضافة مشرف (الإيميل)", add:"إضافة", remove:"شيل",
   fullChip:"صلاحيات كاملة", stdChip:"عادي", accessLvl:"مستوى الصلاحية", roleStd:"عادي", roleFull:"صلاحيات كاملة",
-  fullHelp:"الصلاحيات الكاملة تشمل رفع الملفات وإدارة المشرفين. المشرف العادي يمكنه التوزيع وعرض النتائج فقط.",
-  noExtra:"لا يوجد مشرفون إضافيون بعد.", adminAdded:"تمت إضافة {e}. يدخل بنفس هذا البريد.", badEmail:"أدخل بريدًا إلكترونيًا صحيحًا.", confirmRemove:"هل تريد إزالة {e} من المشرفين؟"
+  fullHelp:"الصلاحيات الكاملة تشمل رفع الملفات وعمل المستخدمين وإدارة المشرفين. المشرف العادي يقدر يوزّع ويشوف النتايج والمستخدمين.",
+  noExtra:"مفيش مشرفين إضافيين لسه.", adminAdded:"اتضاف {e}. بيدخل بنفس الإيميل ده.", badEmail:"اكتب إيميل صح.", confirmRemove:"تشيل {e} من المشرفين؟"
  }
 };
 let lang = "en";
@@ -451,11 +457,13 @@ function parseCSV(text){
 }
 const readFile = f => new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsText(f); });
 const readBuf = f => new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsArrayBuffer(f); });
-async function parseFile(f){
+async function parseFile(f, sheet){
   if(/\.xlsx?$/i.test(f.name)){
     if(typeof XLSX === "undefined") throw new Error(t("noXlsx"));
     const wb = XLSX.read(await readBuf(f), {type:"array", cellNF:true});
-    const ws = wb.Sheets[wb.SheetNames[0]];
+    let nm = wb.SheetNames[0];
+    if(sheet){ nm = wb.SheetNames.find(n => lc(n) === sheet); if(!nm) throw new Error(t("noSheet",{s:sheet})); }
+    const ws = wb.Sheets[nm];
     if(!ws || !ws["!ref"]) return [];
     const rg = XLSX.utils.decode_range(ws["!ref"]), rows = [];
     for(let r = rg.s.r; r <= rg.e.r; r++){
@@ -487,7 +495,7 @@ const idbGet = async k => { const d = await idbOpen(); return new Promise((res,r
 
 /* ================= auth + shell ================= */
 let user = null, isAdmin = false, isFull = false;
-const S = {atab:"upload", dtab:"one", lvl:"std"};
+const S = {atab:"upload", lvl:"std", d:null, rsh:"all"};
 const C = {loaded:false, tasks:[], done:0};
 
 function headerUser(){
@@ -577,13 +585,13 @@ async function myTasks(force){
   const groups = {};
   tasks.forEach(x => { const r = x.round || "-"; const g = groups[r] = groups[r] || {at:"", list:[]}; g.list.push(x); if((x.assignedAt || "") > g.at) g.at = x.assignedAt || ""; });
   const order = Object.entries(groups).sort((a,b) => b[1].at.localeCompare(a[1].at));
-  let h = `<div class="stats"><div class="card stat"><b>${tasks.length}</b><span>${t("leftLbl")}</span></div><div class="card stat"><b>${C.done}</b><span>${t("countedLbl")}</span></div></div>
+  let h = `<div id="leadbox"></div><div class="stats"><div class="card stat"><b>${tasks.length}</b><span>${t("leftLbl")}</span></div><div class="card stat"><b>${C.done}</b><span>${t("countedLbl")}</span></div></div>
     <div class="card"><h2>${t("scanLocT")}</h2><p class="sub" style="margin:2px 0 0">${t("scanLocHelp")}</p>
       <div class="row" style="margin-top:12px"><input id="lf" placeholder="${t("findLocPh")}" autocomplete="off" autocapitalize="none"><button class="btn pri icon" id="lScan" type="button" aria-label="${t("scanBtn")}">${svgCam}</button></div><div id="sm"></div></div>
     <div><button class="btn sec sm" id="rf">${t("refresh")}</button></div>`;
   if(!tasks.length) h += `<div class="card">${t("noneLeft")}</div>`;
   order.forEach(([r,g]) => {
-    h += `<div class="grp"><div class="rd"><span class="chip soft">${t("round",{r:code(esc(r))})}</span>${g.at ? `<span class="sub">${t("assigned",{d:code(esc(g.at.slice(0,16).replace("T"," ")))})}</span>` : ""}</div>`;
+    h += `<div class="grp"><div class="rd"><span class="chip soft">${t("round",{r:code(esc(fmtRound(r)))})}</span>${g.at ? `<span class="sub">${t("assigned",{d:code(esc(g.at.slice(0,16).replace("T"," ")))})}</span>` : ""}</div>`;
     g.list.forEach(x => {
       const saved = x.lines.some(l => l.counted !== null);
       const sub = (x.lines.length ? t("nLines",{n:x.lines.length}) : t("emptyLoc")) + (saved ? " · " + t("savedQty") : "");
@@ -591,7 +599,7 @@ async function myTasks(force){
     });
     h += `</div>`;
   });
-  view(h);
+  view(h); leadCard();
   $("#rf").onclick = () => myTasks(true);
   document.querySelectorAll("button.loc").forEach(b => b.onclick = () => navigate("#/task/" + encodeURIComponent(b.dataset.id)));
   // pick any location: scan its barcode (or type its exact code) to open it directly, or type part of it to filter
@@ -614,6 +622,22 @@ async function myTasks(force){
   f.addEventListener("input", applyFilter);
   f.addEventListener("keydown", e => { if(e.key === "Enter" && lc(f.value) && C.tasks.some(x => lc(x.location) === lc(f.value))) openByCode(f.value); });
   $("#lScan").onclick = () => scan(v => { f.value = v; openByCode(v); });
+}
+async function leadCard(){
+  const box = $("#leadbox"); if(!box) return;
+  try{
+    const em = lc(user.email);
+    const sn = await getDocs(query(collection(db,"teams"), where("lead","==",em)));
+    const teams = sn.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b) => (b.createdAt || "").localeCompare(a.createdAt || "")).slice(0,3);
+    if(!teams.length) return;
+    const c = (id, who, st) => getCountFromServer(query(collection(db,"tasks"), where("lead","==",em), where("team","==",id), where("assignedTo","==",who), where("status","==",st))).then(r => r.data().count).catch(() => 0);
+    await Promise.all(teams.map(async tm => { tm.rows = await Promise.all((tm.members || []).map(async who => ({who, d:await c(tm.id, who, "done"), o:await c(tm.id, who, "open")}))); }));
+    if(!$("#leadbox")) return;
+    box.innerHTML = teams.map(tm => { const d = tm.rows.reduce((a,x) => a + x.d, 0), n = tm.n || 1;
+      return `<div class="card"><h2>${t("teamT")}</h2><div class="sub" style="margin-top:4px">${code(esc(fmtRound(tm.round)))} · ${esc(tm.area || "")}</div>
+        <div class="sub" style="margin-top:6px">${t("teamDone",{c:d, n:tm.n})}</div><div class="bar" style="margin-top:8px"><i style="width:${Math.round(100 * d / n)}%"></i></div>
+        <div class="scroll"><table>${tm.rows.map(x => `<tr><td>${code(esc(uname(x.who)))}</td><td>${x.d} / ${x.d + x.o}</td></tr>`).join("")}</table></div></div>`; }).join("");
+  }catch(e){}
 }
 async function loadTask(id){
   let tk = C.tasks.find(x => x.id === id);
@@ -765,28 +789,12 @@ function openTask(tk){
 
 /* ================= admin ================= */
 let stock = [];
+const cmpLoc = (a,b) => a.localeCompare(b, undefined, {numeric:true});
 const getByLoc = () => { const m = new Map(); stock.forEach(x => { if(!m.has(x.loc)) m.set(x.loc, []); m.get(x.loc).push(x); }); return m; };
-const sumId = round => "summary_" + round.replace(/[\/\s]/g, "_");
-const expand = (req, byLoc) => { const locs = new Set(); req.forEach(r => { if(r.endsWith("*")){ const p = lc(r.slice(0,-1)); [...byLoc.keys()].filter(k => lc(k).startsWith(p)).forEach(k => locs.add(k)); } else locs.add(r); }); return [...locs]; };
-const writeTasks = async (round, em, list, byLoc) => {
-  for(let i=0;i<list.length;i+=450){
-    const b = writeBatch(db);
-    list.slice(i,i+450).forEach(loc => {
-      const lines = (byLoc.get(loc) || []).map(x => ({item:x.item, desc:x.desc, batch:x.batch, status:x.status, lp:x.lp, expected:x.qty, counted:null, source:"stock"}));
-      b.set(doc(db,"tasks",taskId(round,loc)), {round, location:loc, assignedTo:em, assignedAt:new Date().toISOString(), status:"open", lines});
-    });
-    await b.commit();
-  }
-  await setDoc(doc(db,"tasks",sumId(round)), {kind:"summary", r:round, assignees:arrayUnion(em)}, {merge:true});
-};
-const parsePairs = text => text.split(/\r?\n/).map(norm).filter(Boolean).map(line => {
-  let p = line.split(/\t|,|;/).map(norm).filter(Boolean);
-  if(p.length < 2) p = line.split(/\s+/).filter(Boolean);
-  const em = p.find(x => x.includes("@")), loc = p.filter(x => x !== em).join(" ");
-  return em && loc ? {em:lc(em), loc} : null;
-}).filter(Boolean);
-const fetchRound = async () => { const r = norm($("#rd2").value); const q = r ? query(collection(db,"tasks"), where("round","==",r)) : query(collection(db,"tasks"), where("status","==","done")); return (await getDocs(q)).docs.map(d => d.data()).filter(x => x.lines); };
-const cnt = async (round, em, st) => (await getCountFromServer(query(collection(db,"tasks"), where("round","==",round), where("assignedTo","==",em), where("status","==",st)))).data().count;
+const pool = async (items, n, fn) => { let i = 0; await Promise.all(Array.from({length:Math.min(n, items.length)}, async () => { while(i < items.length){ const k = i++; await fn(items[k], k); } })); };
+const fmtRound = r => String(r || "").replace(/ S(\d+)$/, " · $1");
+const roundOf = (day, shift) => day + " S" + shift;
+const uname = em => String(em || "").replace(/@cc\.app$/i, "");
 const wipe = async (qFn, out) => {
   let n = 0;
   for(;;){
@@ -817,9 +825,72 @@ function persist(ids){
   });
 }
 
+/* ---- locations map (from the "Classified" sheet) ---- */
+const AREA_KEYS = ["o","n","t","a","g"];
+const AREA_NAME = {o:"zOld", n:"zNew", t:"zTower", a:"zAC", g:"zOther"};
+let LAY = null;
+async function loadLayout(force){
+  if(LAY && !force) return LAY;
+  const ms = await getDoc(doc(db,"lay","_meta"));
+  if(!ms.exists()) return null;
+  const meta = ms.data();
+  let cached = null; if(!force){ try{ cached = await idbGet("layout"); }catch(e){} }
+  if(cached && cached.v === meta.v){ LAY = cached.data; return LAY; }
+  const snap = await getDocs(collection(db,"lay")), want = new Set(meta.chunks || []), areas = {};
+  AREA_KEYS.forEach(k => { const m = (meta.areas || {})[k] || {}; areas[k] = {streets:m.streets || [], lv:m.lv || {}, rows:[]}; });
+  snap.docs.forEach(d => { if(!want.has(d.id)) return; const c = d.data(), A = areas[c.a]; if(!A) return; c.rows.forEach(r => A.rows.push([c.k, r[1], r[2], r[3], r[0]])); });
+  LAY = {v:meta.v, n:meta.n, areas};
+  try{ await idbSet("layout", {v:meta.v, data:LAY}); }catch(e){}
+  return LAY;
+}
+function buildLayout(rows){
+  const M = {o:new Map(), n:new Map(), t:new Map(), a:new Map(), g:new Map()}, lv = {o:{}, n:{}, t:{}, a:{}, g:{}};
+  let skipped = 0;
+  const push = (k, street, name, rack, level, label, empty) => {
+    if(!M[k].has(street)) M[k].set(street, []);
+    M[k].get(street).push([name, rack, level, empty]);
+    if(label !== undefined) lv[k][level] = label;
+  };
+  rows.forEach(r => {
+    const name = norm(r["location"]), z = lc(r["old / new zone"]); if(!name) return;
+    const empty = lc(r["location status"]) === "empty" ? 1 : 0;
+    if(z === "old zone" || z === "new zone"){
+      const k = z === "old zone" ? "o" : "n", street = norm(r["aisle"]).toUpperCase(), rack = parseInt(r["rack"], 10), level = parseInt(r["level no."], 10);
+      if(!street || isNaN(rack) || isNaN(level)){ skipped++; return; }
+      push(k, street, name, rack, level, k === "o" ? (norm(r["level"]).toUpperCase() || String(level)) : String(level), empty);
+    } else if(z === "tower"){
+      const m = name.match(/^T(\d+)-([A-Za-z])(\d+)-([A-Za-z])(\d+)$/);
+      if(!m){ skipped++; return; }
+      push("t", "T" + m[1] + "-" + m[2].toUpperCase(), name, parseInt(m[3], 10), m[4].toUpperCase().charCodeAt(0) - 64, m[4].toUpperCase(), empty);
+    } else if(z === "ac room"){
+      const m = name.match(/^AC(\d+)-R(\d+)-([A-Za-z])$/);
+      if(m) push("a", "AC" + m[1], name, parseInt(m[2], 10), m[3].toUpperCase().charCodeAt(0) - 64, m[3].toUpperCase(), empty);
+      else { const m2 = name.match(/^([A-Za-z]+)-?(\d+)$/); push("a", m2 ? m2[1].toUpperCase() : "OTHER", name, m2 ? parseInt(m2[2], 10) : 0, 0, "—", empty); }
+    } else if(z === "other"){
+      const pm = name.match(/^\d+/) || name.match(/^[A-Za-z]+/);
+      push("g", pm ? pm[0] : name, name, 0, 0, undefined, empty);
+    } else skipped++;
+  });
+  const areas = {}, chunks = {}; let n = 0;
+  AREA_KEYS.forEach(k => {
+    let entries = [...M[k].entries()];
+    if(k === "g") entries = entries.map(([st, rowsK]) => [rowsK.length === 1 ? rowsK[0][0] : st, rowsK]);
+    entries.sort((x,y) => cmpLoc(x[0], y[0]));
+    areas[k] = {streets:entries.map(e => e[0]), lv:lv[k]};
+    entries.forEach(([st, rowsK], i) => { n += rowsK.length; chunks[k + i] = {a:k, k:i, s:st, rows:rowsK}; });
+  });
+  return {n, skipped, areas, chunks};
+}
+
+/* ---- users list (shared by Distribute and Users) ---- */
+async function fetchUsers(){
+  const sn = await getDocs(collection(db,"users"));
+  return sn.docs.map(d => d.data()).sort((a,b) => a.username.localeCompare(b.username));
+}
+
 function adminView(){
-  const tabs = (isFull ? [["upload", t("tUpload")], ["users", t("tUsers")]] : []).concat([["dist", t("tDist")], ["res", t("tRes")]]).concat(isFull ? [["admins", t("tAdmins")]] : []);
-  if(!tabs.some(x => x[0] === S.atab)) S.atab = "dist";
+  const tabs = (isFull ? [["upload", t("tUpload")]] : []).concat([["users", t("tUsers")], ["dist", t("tDist")], ["res", t("tRes")]]).concat(isFull ? [["admins", t("tAdmins")]] : []);
+  if(!tabs.some(x => x[0] === S.atab)) S.atab = tabs[0][0];
   view(`<div class="tabbar" role="group">${tabs.map(([v,x]) => `<button type="button" data-tab="${v}" aria-pressed="${S.atab === v}">${x}</button>`).join("")}</div><div id="ab"></div>`);
   document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { S.atab = b.dataset.tab; adminView(); });
   const ab = $("#ab");
@@ -831,15 +902,19 @@ function adminView(){
   fade(ab);
 }
 
+/* ================= upload ================= */
 function tabUpload(ab){
   ab.innerHTML = `<div class="cols two">
    <div class="card"><h2>${t("upMasterT")}</h2><p class="sub" dir="auto" style="margin:4px 0 12px">${t("upMasterH")}</p>${fileRow("fm","fmn")}
      <p class="sub" style="margin:12px 0 0">${t("imgNote")}</p><button class="btn pri block" id="bm">${t("uploadMaster")}</button><div id="rm"></div></div>
-   <div class="card"><h2>${t("upStockT")}</h2><p class="sub" dir="auto" style="margin:4px 0 12px">${t("upStockH")}</p>${fileRow("fs","fsn")}<div id="rs"></div></div></div>`;
-  wireFile("fm","fmn"); wireFile("fs","fsn");
+   <div class="card"><h2>${t("upStockT")}</h2><p class="sub" dir="auto" style="margin:4px 0 12px">${t("upStockH")}</p>${fileRow("fs","fsn")}<div id="rs"></div></div></div>
+   <div class="card"><h2>${t("upLayT")}</h2><p class="sub" dir="auto" style="margin:4px 0 12px">${t("upLayH")}</p>${fileRow("fl","fln")}
+     <p class="sub" style="margin:12px 0 0">${t("layNote")}</p><button class="btn pri block" id="bl">${t("uploadLay")}</button><div id="rl2"></div></div>`;
+  wireFile("fm","fmn"); wireFile("fs","fsn"); wireFile("fl","fln");
   const showStock = note => { $("#rs").innerHTML = msgBox("good", t("stockInfo",{a:stock.length, b:new Set(stock.map(x => x.loc)).size}) + " " + note); };
   if(stock.length) showStock(t("stockLoaded"));
   else idbGet("stock").then(v => { if(v && v.length && !stock.length){ stock = v; if($("#rs")) showStock(t("stockSaved")); } }).catch(() => {});
+  loadLayout().then(l => { if(l && $("#rl2")) $("#rl2").innerHTML = msgBox("good", t("layOk",{n:l.n})); }).catch(() => {});
 
   $("#fs").onchange = async e => {
     const out = $("#rs"); $("#fsn").textContent = e.target.files[0] ? e.target.files[0].name : t("noFile");
@@ -879,166 +954,251 @@ function tabUpload(ab){
       out.innerHTML = msgBox("good", t("masterOk",{n:rows.length}) + (imgCol ? "\n" + t("masterImgOk",{n:nImg}) : "")) + (imgCol ? "" : msgBox("warn", t("masterImgNone")));
     }catch(err){ out.innerHTML = msgBox("err", t("upFail",{m:err.message})); }
   };
+  $("#bl").onclick = async () => {
+    const out = $("#rl2"), f = $("#fl").files[0];
+    if(!f){ out.innerHTML = msgBox("err", t("pickLay")); return; }
+    out.innerHTML = msgBox("warn", t("reading"));
+    try{
+      const all = await parseFile(f, "classified");
+      const have = all.length ? Object.keys(all[0]) : [];
+      const B = buildLayout(all);
+      if(!B.n){ out.innerHTML = msgBox("err", t("layNoRows",{c:have.join(", ")})); return; }
+      out.innerHTML = msgBox("warn", t("writing"));
+      const ids = Object.keys(B.chunks);
+      for(let i=0;i<ids.length;i+=200){
+        const b = writeBatch(db); ids.slice(i,i+200).forEach(id => b.set(doc(db,"lay",id), B.chunks[id])); await b.commit();
+      }
+      const b2 = writeBatch(db);
+      b2.set(doc(db,"lay","_meta"), {v:Date.now(), at:new Date().toISOString(), n:B.n, chunks:ids, areas:B.areas});
+      await b2.commit();
+      const old = await getDocs(collection(db,"lay")), stale = old.docs.filter(d => d.id !== "_meta" && !B.chunks[d.id]);
+      for(let i=0;i<stale.length;i+=400){ const b = writeBatch(db); stale.slice(i,i+400).forEach(d => b.delete(d.ref)); await b.commit(); }
+      LAY = null; try{ await idbSet("layout", null); }catch(e){}
+      out.innerHTML = msgBox("good", t("layOk",{n:B.n}) + AREA_KEYS.map(k => "\n" + t(AREA_NAME[k]) + ": " + B.areas[k].streets.reduce((s, st, i) => s + B.chunks[k + i].rows.length, 0)).join("")) + (B.skipped ? msgBox("warn", t("laySkipped",{n:B.skipped})) : "");
+    }catch(err){ out.innerHTML = msgBox("err", t("upFail",{m:err.message})); }
+  };
+}
+
+/* ================= distribute ================= */
+async function assignTeam(p){
+  const {day, shift, lead, members, locs, areaTxt} = p, round = roundOf(day, shift);
+  const people = [lead].concat(members.filter(m => m !== lead)), byLoc = getByLoc(), sorted = locs.slice().sort(cmpLoc);
+  const prot = new Set(), movedBy = {}; let moved = 0, noCheck = false;
+  const groups = []; for(let i=0;i<sorted.length;i+=30) groups.push(sorted.slice(i,i+30));
+  try{
+    await pool(groups, 6, async g => {
+      const sn = await getDocs(query(collection(db,"tasks"), where("round","==",round), where("location","in",g)));
+      sn.docs.forEach(d => { const x = d.data(); if(x.status === "done" || (x.lines || []).some(l => l.counted !== null)) prot.add(x.location); else if(x.status === "open"){ moved++; if(x.team) movedBy[x.team] = (movedBy[x.team] || 0) + 1; } });
+    });
+  }catch(e){ noCheck = true; }
+  const todo = sorted.filter(l => !prot.has(l));
+  const base = Math.floor(todo.length / people.length), rem = todo.length % people.length, per = []; let i = 0;
+  people.forEach((em,k) => { const n = base + (k < rem ? 1 : 0); per.push([em, todo.slice(i, i+n)]); i += n; });
+  const teamId = (round + "__" + uname(lead) + "__" + Date.now().toString(36)).replace(/[^A-Za-z0-9_-]/g, "_"), now = new Date().toISOString();
+  for(const [em, list] of per){
+    for(let j=0;j<list.length;j+=450){
+      const b = writeBatch(db);
+      list.slice(j,j+450).forEach(loc => {
+        const lines = (byLoc.get(loc) || []).map(x => ({item:x.item, desc:x.desc, batch:x.batch, status:x.status, lp:x.lp, expected:x.qty, counted:null, source:"stock"}));
+        b.set(doc(db,"tasks",taskId(round,loc)), {round, day, shift, location:loc, assignedTo:em, lead, team:teamId, assignedAt:now, status:"open", lines});
+      });
+      await b.commit();
+    }
+  }
+  for(const [tid, k] of Object.entries(movedBy)){ try{ await setDoc(doc(db,"teams",tid), {n:increment(-k)}, {merge:true}); }catch(e){} }
+  if(todo.length) await setDoc(doc(db,"teams",teamId), {round, day, shift, lead, members:people, area:areaTxt, n:todo.length, createdAt:now, createdBy:lc(user.email)});
+  return {n:todo.length, p:people.length, each:base, skipped:prot.size, moved, noCheck};
 }
 
 function tabDist(ab){
-  const today_ = today();
-  const f = S.dtab === "one" ? `
-    <label for="em">${t("acct")}</label><input id="em" type="text" placeholder="ahmed@cc.app" autocapitalize="none"><div class="sub" style="margin-top:4px">${t("acctHelp")}</div>
-    <label for="lo">${t("locsLabel")}</label><textarea id="lo" rows="3" placeholder="01-A-*"></textarea>
-    <button class="btn pri block" id="as">${t("distribute")}</button><div id="ra"></div>` : S.dtab === "bulk" ? `
-    <label for="bulk">${t("bulkLabel")}</label><textarea id="bulk" rows="4" placeholder="ahmed@cc.app&#9;01-A-05-A1"></textarea>
-    <label>${t("orFile")}</label>${fileRow("fb","fbn")}
-    <div class="row wrapx" style="margin-top:16px"><button class="btn pri" id="asb">${t("distributeAll")}</button><button class="btn sec" id="tpl">${t("template")}</button></div><div id="rab"></div>` : `
-    <label for="ae">${t("autoAccts")}</label><textarea id="ae" rows="3"></textarea>
-    <label for="al">${t("autoLocs")}</label><textarea id="al" rows="2" placeholder="01-A-*"></textarea>
-    <button class="btn pri block" id="aa">${t("splitBtn")}</button><div id="raa"></div>`;
-  ab.innerHTML = `<div class="card"><h2>${t("distTitle")}</h2>
-      <label for="rd">${t("roundName")}</label><input id="rd" type="text" value="${today_}">
-      <div style="margin-top:14px"><div class="seg" role="group">${[["one",t("dOne")],["bulk",t("dMany")],["auto",t("dAuto")]].map(([v,x]) => `<button type="button" data-dt="${v}" aria-pressed="${S.dtab===v}">${x}</button>`).join("")}</div></div>${f}</div>
-    <div class="card"><div class="row" style="justify-content:space-between"><h2>${t("rounds")}</h2><button class="btn sec sm" id="lr">${t("refreshRounds")}</button></div><div id="rl"></div></div>`;
-  document.querySelectorAll("[data-dt]").forEach(b => b.onclick = () => { S.dtab = b.dataset.dt; tabDist(ab); fade(ab); });
-  wireFile("fb","fbn");
-  persist(["rd","em","lo","bulk","ae","al"]);
-  const NOSTOCK = t("noStock");
-
-  if($("#as")) $("#as").onclick = async () => {
-    const out = $("#ra"), round = norm($("#rd").value), em = toEm($("#em").value);
-    const req = $("#lo").value.split("\n").map(norm).filter(Boolean);
-    if(!round || !em || !req.length){ out.innerHTML = msgBox("warn", t("fillDist")); return; }
-    if(!stock.length && !confirm(NOSTOCK)) return;
-    const byLoc = getByLoc(), list = expand(req, byLoc);
-    if(!confirm(t("confirmOne",{n:list.length, em}))) return;
-    out.innerHTML = msgBox("warn", t("distributing"));
-    try{
-      await writeTasks(round, em, list, byLoc);
-      const empty = list.filter(l => !byLoc.has(l)).length;
-      out.innerHTML = msgBox("good", t("distOk",{n:list.length, e:empty})); loadRounds();
-    }catch(err){ out.innerHTML = msgBox("err", t("distFail",{m:err.message})); }
+  if(!S.d) S.d = {day:today(), shift:1, lead:"", members:new Set(), area:"o", streets:new Set(), height:"high", from:"", to:"", levels:null, skip:false};
+  const D = S.d; let users = [], teams = [];
+  ab.innerHTML = `<div class="card">${t("dMapLoading")}</div>`;
+  const A = () => LAY.areas[D.area], hasRacks = () => D.area !== "g", hasHeight = () => D.area === "o" || D.area === "n";
+  const levelsFor = (k, h) => {
+    const all = Object.keys(LAY.areas[k].lv).map(Number).sort((a,b) => a - b);
+    if(k === "o" || k === "n"){ const g = k === "o" ? [1,2,3] : [1]; return h === "ground" ? all.filter(x => g.includes(x)) : h === "high" ? all.filter(x => !g.includes(x)) : all; }
+    return all;
   };
-  if($("#asb")) {
-    $("#asb").onclick = async () => {
-      const out = $("#rab"), round = norm($("#rd").value);
+  const resetLevels = () => { D.levels = new Set(hasRacks() ? levelsFor(D.area, hasHeight() ? D.height : "both") : []); };
+  const matching = () => {
+    const a = A(), from = D.from === "" ? -Infinity : +D.from, to = D.to === "" ? Infinity : +D.to, out = [];
+    for(const r of a.rows){
+      if(!D.streets.has(r[0])) continue;
+      if(hasRacks() && (r[1] < from || r[1] > to || !D.levels.has(r[2]))) continue;
+      if(D.skip && r[3]) continue;
+      out.push(r[4]);
+    }
+    return out;
+  };
+  const rackRange = () => { let mn = Infinity, mx = -Infinity; for(const r of A().rows) if(D.streets.has(r[0])){ if(r[1] < mn) mn = r[1]; if(r[1] > mx) mx = r[1]; } return mn <= mx ? [mn, mx] : null; };
+  const rangeTxt = arr => { const a = [...arr].sort((x,y) => x - y); if(!a.length) return ""; let ok = true; for(let i=1;i<a.length;i++) if(a[i] !== a[i-1] + 1) ok = false; return ok && a.length > 1 ? a[0] + "–" + a[a.length-1] : a.join(", "); };
+  const levelLabel = n => LAY.areas[D.area].lv[n] ?? n;
+  const areaText = () => {
+    const name = t(AREA_NAME[D.area]), a = A(), letters = [...D.streets].sort((x,y) => x - y).map(i => a.streets[i]);
+    const st = letters.length === a.streets.length ? t("dAll") : letters.join(", ");
+    if(D.area === "g") return name + " · " + st;
+    const r = rackRange(), fa = D.from === "" ? (r ? r[0] : "") : D.from, fb = D.to === "" ? (r ? r[1] : "") : D.to;
+    const parts = [name, st];
+    if(hasHeight()) parts.push(D.height === "high" ? t("hHigh") : D.height === "ground" ? t("hGround") : t("hBoth"));
+    parts.push(t("dRacksTxt",{a:fa, b:fb}), t("dLevelsTxt",{l:[...D.levels].sort((x,y) => x - y).map(levelLabel).join(", ")}));
+    return parts.join(" · ");
+  };
+  const streetsTitle = () => D.area === "a" ? t("dRooms") : D.area === "g" ? t("dGroups") : t("dStreets");
+  const seg = (act, items, cur) => `<div class="seg" role="group">${items.map(([v,x]) => `<button type="button" data-a="${act}" data-v="${v}" aria-pressed="${String(cur) === String(v)}">${x}</button>`).join("")}</div>`;
+
+  function draw(){
+    const a = A();
+    const streets = `<label>${streetsTitle()}</label><div class="pks"><button class="pk" type="button" data-a="sall" aria-pressed="${D.streets.size === a.streets.length}">${t("dAll")}</button>${a.streets.map((s,i) => `<button class="pk" type="button" data-a="st" data-v="${i}" aria-pressed="${D.streets.has(i)}">${esc(s)}</button>`).join("")}</div>`;
+    const height = hasHeight() ? `<label>${t("dHeight")}</label>${seg("h", [["high",t("hHigh")],["ground",t("hGround")],["both",t("hBoth")]], D.height)}` : "";
+    const racks = hasRacks() ? `<label>${t("dRacks")}</label><div class="two"><input id="dfrom" type="number" inputmode="numeric" min="0" placeholder="${t("dFrom")}" value="${esc(D.from)}"><input id="dto" type="number" inputmode="numeric" min="0" placeholder="${t("dTo")}" value="${esc(D.to)}"></div><div class="sub" id="drange" style="margin-top:4px"></div>
+      <label>${t("dLevels")}</label><div class="pks">${levelsFor(D.area, hasHeight() ? D.height : "both").map(n => `<button class="pk" type="button" data-a="lv" data-v="${n}" aria-pressed="${D.levels.has(n)}">${esc(levelLabel(n))}</button>`).join("")}</div>` : "";
+    const lead = `<select id="dlead"><option value="">${t("dLeadPh")}</option>${users.map(u => `<option value="${esc(u.email)}" ${D.lead === u.email ? "selected" : ""}>${esc(u.username)}</option>`).join("")}</select>`;
+    const mem = users.filter(u => u.email !== D.lead).map(u => `<button class="pk" type="button" data-a="mem" data-v="${esc(u.email)}" aria-pressed="${D.members.has(u.email)}">${esc(u.username)}</button>`).join("");
+    const gap = stock.length ? [...new Set(stock.map(x => x.loc))].filter(l => !LAY.names.has(l)).length : 0;
+    ab.innerHTML = `<div class="card"><h2>1. ${t("dWhen")}</h2>
+        <div class="two"><div><label for="dday">${t("dDay")}</label><input id="dday" type="date" value="${esc(D.day)}"></div><div><label>${t("dShift")}</label>${seg("sh", [[1,t("shift1")],[2,t("shift2")]], D.shift)}</div></div>
+        <div class="sub" style="margin-top:8px" id="dround"></div></div>
+      <div class="card"><h2>2. ${t("dWho")}</h2>${users.length ? `<label for="dlead">${t("dLead")}</label>${lead}<label>${t("dMembers")}</label><div class="pks">${mem}</div><div class="sub" style="margin-top:8px">${t("dMembersHelp")}</div>` : `<div class="msg warn">${t("dNoUsers")}</div>`}</div>
+      <div class="card"><h2>3. ${t("dWhere")}</h2>${seg("z", AREA_KEYS.map(k => [k, t(AREA_NAME[k])]), D.area)}${streets}${height}${racks}
+        <label class="chk"><input type="checkbox" id="dskip" ${D.skip ? "checked" : ""}> ${t("dSkip")}</label>
+        <div class="sum" style="margin-top:14px"><span>${t("dTotal")}</span><b id="sumn">0</b><span id="sumt"></span></div>
+        <div id="dmsg"></div><button class="btn pri block" data-a="go" id="dgo">${t("dAssign")}</button><div id="dout"></div>
+        ${gap ? `<p class="sub" style="margin-top:12px">${t("dStockGap",{n:gap})}</p>` : ""}</div>
+      <div class="card"><h2>${t("dList")}</h2><div id="dl" style="margin-top:10px"></div></div>`;
+    refresh(); drawTeams();
+  }
+  function refresh(){
+    if(!$("#sumn")) return;
+    const m = matching(); $("#sumn").textContent = Number(m.length).toLocaleString("en-US"); $("#sumt").textContent = D.streets.size ? areaText() : "";
+    const r = $("#drange"); if(r){ const rr = rackRange(); r.textContent = rr ? t("dRange",{a:rr[0], b:rr[1]}) : ""; }
+    const msg = !D.streets.size ? t("dPickStreet") : (!D.lead ? t("dNeedLead") : "");
+    $("#dmsg").innerHTML = msg ? msgBox("warn", msg) : ""; $("#dgo").disabled = !!msg || m.length === 0;
+    $("#dround").innerHTML = t("dRound",{r:code(esc(fmtRound(roundOf(D.day, D.shift))))});
+  }
+  async function loadTeams(){
+    try{
+      const sn = await getDocs(query(collection(db,"teams"), where("day","==",D.day)));
+      teams = sn.docs.map(d => ({id:d.id, ...d.data()})).filter(x => x.shift === D.shift).sort((x,y) => (y.createdAt || "").localeCompare(x.createdAt || ""));
+      await pool(teams, 6, async x => { try{ x.done = (await getCountFromServer(query(collection(db,"tasks"), where("team","==",x.id), where("status","==","done")))).data().count; }catch(e){ x.done = 0; } });
+    }catch(e){ teams = []; }
+    drawTeams();
+  }
+  function drawTeams(){
+    const el = $("#dl"); if(!el) return;
+    el.innerHTML = teams.length ? teams.map(x => `<div class="asg"><div class="row" style="justify-content:space-between"><b>${code(esc(fmtRound(x.round)))}</b><span class="chip lime">${t("dTeamLine",{n:Number(x.n).toLocaleString("en-US")})}</span></div>
+      <div class="sub" style="margin-top:4px">${esc(x.area)}</div><div class="who"><span class="chip">${t("dLead")}: ${esc(uname(x.lead))}</span>${(x.members || []).filter(m => m !== x.lead).map(m => `<span class="chip">${esc(uname(m))}</span>`).join("")}</div>
+      <div class="sub" style="margin-top:8px">${t("dDoneOf",{c:x.done ?? 0, n:x.n})}</div><div class="bar" style="margin-top:6px"><i style="width:${Math.round(100 * (x.done || 0) / (x.n || 1))}%"></i></div></div>`).join("") : `<p class="sub">${t("dNone")}</p>`;
+  }
+
+  ab.onclick = async e => {
+    const b = e.target.closest("[data-a]"); if(!b) return;
+    const a = b.dataset.a, v = b.dataset.v;
+    if(a === "sh"){ D.shift = +v; draw(); loadTeams(); }
+    else if(a === "z"){ D.area = v; D.streets = new Set(); D.height = "high"; D.from = ""; D.to = ""; resetLevels(); draw(); }
+    else if(a === "st"){ const i = +v; D.streets.has(i) ? D.streets.delete(i) : D.streets.add(i); draw(); }
+    else if(a === "sall"){ const n = A().streets.length; D.streets = D.streets.size === n ? new Set() : new Set([...Array(n).keys()]); draw(); }
+    else if(a === "h"){ D.height = v; resetLevels(); draw(); }
+    else if(a === "lv"){ const n = +v; D.levels.has(n) ? D.levels.delete(n) : D.levels.add(n); draw(); }
+    else if(a === "mem"){ D.members.has(v) ? D.members.delete(v) : D.members.add(v); draw(); }
+    else if(a === "go"){
+      const locs = matching(), out = $("#dout");
+      if(!locs.length || !D.lead) return;
+      if(!stock.length && !confirm(t("noStock"))) return;
+      const people = 1 + [...D.members].filter(m => m !== D.lead).length;
+      if(!confirm(t("dConfirm",{n:locs.length, p:people, r:fmtRound(roundOf(D.day, D.shift))}))) return;
+      $("#dgo").disabled = true; out.innerHTML = msgBox("warn", t("distributing"));
       try{
-        let pairs = parsePairs($("#bulk").value), skipped = 0;
-        const fl = $("#fb").files[0];
-        if(fl){
-          const rows = await parseFile(fl), have = rows.length ? Object.keys(rows[0]) : [];
-          const ec = have.includes("email") ? "email" : (have.includes("account") ? "account" : null);
-          if(!ec || !have.includes("location")){ out.innerHTML = msgBox("err", t("needCols",{c:have.join(", ")})); return; }
-          const valid = rows.map(r => ({em:lc(r[ec]), loc:norm(r["location"])})).map(x => ({em:x.em && !x.em.includes("@") ? toEm(x.em) : x.em, loc:x.loc})).filter(x => x.em.includes("@") && x.loc);
-          skipped = rows.length - valid.length; pairs = pairs.concat(valid);
-        }
-        if(!round || !pairs.length){ out.innerHTML = msgBox("err", t("noPairs")); return; }
-        if(!stock.length && !confirm(NOSTOCK)) return;
-        const byLoc = getByLoc(), seen = new Map(), per = new Map(); let dup = 0;
-        pairs.forEach(({em, loc}) => expand([loc], byLoc).forEach(l => {
-          if(seen.has(l)){ if(seen.get(l) !== em) dup++; return; }
-          seen.set(l, em); if(!per.has(em)) per.set(em, []); per.get(em).push(l);
-        }));
-        if(!confirm(t("confirmBulk",{n:seen.size, m:per.size}))) return;
-        for(const [em, list] of per){ out.innerHTML = msgBox("warn", t("distributingTo",{em})); await writeTasks(round, em, list, byLoc); }
-        const empty = [...seen.keys()].filter(l => !byLoc.has(l)).length;
-        out.innerHTML = msgBox("good", t("bulkOk",{n:seen.size, m:per.size, e:empty})) +
-          (dup ? msgBox("warn", t("dupNote",{n:dup})) : "") + (skipped ? msgBox("warn", t("skipNote",{n:skipped})) : "") +
-          `<div class="scroll"><table><tr><th>${t("colCounter")}</th><th>${t("colLocs")}</th></tr>${[...per].map(([e,l]) => `<tr><td>${code(esc(e))}</td><td>${l.length}</td></tr>`).join("")}</table></div>`;
-        loadRounds();
-      }catch(err){ out.innerHTML = msgBox("err", t("distFail",{m:err.message})); }
-    };
-    $("#tpl").onclick = () => {
-      const out = $("#rab");
-      if(!stock.length){ out.innerHTML = msgBox("err", t("needStock")); return; }
-      if(typeof XLSX === "undefined"){ out.innerHTML = msgBox("err", t("noXlsx")); return; }
-      const byLoc = getByLoc();
-      const rows = [["Location","Lines","Email"]].concat([...byLoc.keys()].sort((a,b) => a.localeCompare(b,undefined,{numeric:true})).map(l => [l, byLoc.get(l).length, ""]));
-      const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), "Distribution");
-      XLSX.writeFile(wb, "distribution_template.xlsx");
-      out.innerHTML = msgBox("good", t("tplOk",{n:rows.length - 1}));
-    };
-  }
-  if($("#aa")) $("#aa").onclick = async () => {
-    const out = $("#raa"), round = norm($("#rd").value);
-    const ems = [...new Set($("#ae").value.split(/[\n,;\s]+/).map(toEm).filter(Boolean))];
-    if(!round || !ems.length){ out.innerHTML = msgBox("err", t("autoNeed")); return; }
-    if(!stock.length){ out.innerHTML = msgBox("err", t("needStock")); return; }
-    const byLoc = getByLoc(), req = $("#al").value.split("\n").map(norm).filter(Boolean);
-    const list = (req.length ? expand(req, byLoc) : [...byLoc.keys()]).sort((a,b) => a.localeCompare(b,undefined,{numeric:true}));
-    if(!list.length){ out.innerHTML = msgBox("err", t("noLocs")); return; }
-    const base = Math.floor(list.length / ems.length), rem = list.length % ems.length, plan = []; let i = 0;
-    ems.forEach((em,k) => { const n = base + (k < rem ? 1 : 0); plan.push([em, list.slice(i, i+n)]); i += n; });
-    if(!confirm(t("confirmAuto",{n:list.length, m:ems.length, b:base}))) return;
-    try{
-      for(const [em,l] of plan){ if(!l.length) continue; out.innerHTML = msgBox("warn", t("distributingTo",{em})); await writeTasks(round, em, l, byLoc); }
-      out.innerHTML = msgBox("good", t("autoOk",{n:list.length})) + `<div class="scroll"><table><tr><th>${t("colCounter")}</th><th>${t("colLocs")}</th><th>${t("colFrom")}</th><th>${t("colTo")}</th></tr>${plan.map(([e,l]) => `<tr><td>${code(esc(e))}</td><td>${l.length}</td><td>${code(esc(l[0] || "-"))}</td><td>${code(esc(l[l.length-1] || "-"))}</td></tr>`).join("")}</table></div>`;
-      loadRounds();
-    }catch(err){ out.innerHTML = msgBox("err", t("distFail",{m:err.message})); }
+        const r = await assignTeam({day:D.day, shift:D.shift, lead:D.lead, members:[...D.members], locs, areaTxt:areaText()});
+        out.innerHTML = msgBox(r.n ? "good" : "warn", t("dDone",{n:r.n, p:r.p, each:r.each})) + (r.skipped ? msgBox("warn", t("dSkipped",{n:r.skipped})) : "") + (r.moved ? msgBox("warn", t("dMoved",{n:r.moved})) : "") + (r.noCheck ? msgBox("warn", t("dNoCheck")) : "");
+        D.streets = new Set(); D.from = ""; D.to = ""; await loadTeams(); refresh();
+      }catch(err){ out.innerHTML = msgBox("err", t("distFail",{m:err.message})); $("#dgo").disabled = false; }
+    }
+  };
+  ab.oninput = e => {
+    const el = e.target;
+    if(el.id === "dfrom"){ D.from = el.value; refresh(); } else if(el.id === "dto"){ D.to = el.value; refresh(); }
+    else if(el.id === "dday"){ D.day = el.value; refresh(); }
+  };
+  ab.onchange = e => {
+    const el = e.target;
+    if(el.id === "dlead"){ D.lead = el.value; D.members.delete(el.value); draw(); }
+    else if(el.id === "dskip"){ D.skip = el.checked; refresh(); }
+    else if(el.id === "dday"){ D.day = el.value; loadTeams(); }
   };
 
-  async function loadRounds(){
-    const out = $("#rl"); if(!out) return;
-    out.innerHTML = msgBox("warn", t("loading"));
-    try{
-      const snap = await getDocs(query(collection(db,"tasks"), where("kind","==","summary")));
-      const rs = snap.docs.map(d => d.data());
-      if(!rs.length){ out.innerHTML = msgBox("warn", t("noRounds")); return; }
-      const rows = await Promise.all(rs.map(async x => {
-        const c = st => getCountFromServer(query(collection(db,"tasks"), where("round","==",x.r), where("status","==",st))).then(r => r.data().count);
-        return {r:x.r, n:(x.assignees || []).length, done:await c("done"), open:await c("open")};
-      }));
-      rows.sort((a,b) => b.r.localeCompare(a.r));
-      out.innerHTML = `<div class="scroll"><table><tr><th>${t("colRound")}</th><th>${t("colCounters")}</th><th>${t("colDone")}</th><th>${t("colLeft")}</th><th></th></tr>${rows.map(x => `<tr><td>${code(esc(x.r))}</td><td>${x.n}</td><td>${x.done}</td><td>${x.open}</td><td><button class="btn sec sm" data-r="${esc(x.r)}">${t("pick")}</button></td></tr>`).join("")}</table></div>`;
-      out.querySelectorAll("button[data-r]").forEach(b => b.onclick = () => {
-        try{ localStorage.setItem("f:rd2", b.dataset.r); }catch(e){}
-        S.atab = "res"; S.autoShow = true; adminView();
-      });
-    }catch(err){ out.innerHTML = msgBox("err", err.message); }
-  }
-  $("#lr").onclick = loadRounds;
-  loadRounds();
+  Promise.all([loadLayout().catch(() => null), fetchUsers().catch(() => [])]).then(([lay, us]) => {
+    if(!lay){ ab.innerHTML = msgBox("warn", isFull ? t("dMapNeeded") : t("dMapAsk")); return; }
+    if(!lay.names){ lay.names = new Set(); AREA_KEYS.forEach(k => lay.areas[k].rows.forEach(r => lay.names.add(r[4]))); }
+    users = us; if(!D.levels) resetLevels(); draw(); loadTeams();
+  });
 }
 
+/* ================= results ================= */
 function tabRes(ab){
   ab.innerHTML = `<div class="card"><h2>${t("resTitle")}</h2>
-    <label for="rd2">${t("roundField")}</label><input id="rd2" type="text" value="${today()}">
+    <div class="two"><div><label for="rd2">${t("resDay")}</label><input id="rd2" type="date" value="${today()}"></div>
+      <div><label>${t("resShift")}</label><div class="seg" role="group">${[["all",t("resAll")],["1",t("shift1")],["2",t("shift2")]].map(([v,x]) => `<button type="button" data-rs="${v}" aria-pressed="${S.rsh === v}">${x}</button>`).join("")}</div></div></div>
     <label for="fe">${t("filterAcct")}</label><input id="fe" type="text" autocapitalize="none">
     <div class="row wrapx" style="margin-top:16px"><button class="btn pri" id="pg">${t("progress")}</button><button class="btn sec" id="rem">${t("remainingBtn")}</button></div>
     <div id="rp"></div>
     <label class="chk"><input type="checkbox" id="df"> ${t("diffOnly")}</label>
     <div class="row wrapx" style="margin-top:8px"><button class="btn pri" id="ex2">${t("exportXlsx")}</button><button class="btn sec" id="ex">${t("exportCsv")}</button></div><div id="rx"></div></div>
    <div class="card"><h2>${t("dangerT")}</h2><p class="sub" style="margin:4px 0 0">${t("dangerH")}</p>
-    <div class="row wrapx" style="margin-top:14px"><button class="btn sec" id="cn">${t("cancelRem")}</button><button class="btn danger" id="dr">${t("delRound")}</button>${isFull ? `<button class="btn danger" id="da">${t("delAll")}</button>` : ""}</div><div id="rz"></div></div>`;
+    <div class="row wrapx" style="margin-top:14px"><button class="btn sec" id="cn">${t("cancelRem")}</button><button class="btn danger" id="dr">${t("delShift")}</button>${isFull ? `<button class="btn danger" id="da">${t("delAll")}</button>` : ""}</div><div id="rz"></div></div>`;
   persist(["rd2","fe"]);
+  document.querySelectorAll("[data-rs]").forEach(b => b.onclick = () => { S.rsh = b.dataset.rs; document.querySelectorAll("[data-rs]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
+  const day = () => norm($("#rd2").value);
+  const shifts = () => S.rsh === "all" ? [1,2] : [+S.rsh];
+  const rounds = () => day() ? shifts().map(s => roundOf(day(), s)) : [];
+  const cnt3 = (team, em, st) => getCountFromServer(query(collection(db,"tasks"), where("team","==",team), where("assignedTo","==",em), where("status","==",st))).then(r => r.data().count).catch(() => 0);
 
   $("#pg").onclick = async () => {
-    const out = $("#rp"), round = norm($("#rd2").value), only = lc($("#fe").value);
-    if(!round){ out.innerHTML = msgBox("warn", t("pickRound")); return; }
+    const out = $("#rp"), only = lc($("#fe").value);
+    if(!day()){ out.innerHTML = msgBox("warn", t("pickDay")); return; }
     out.innerHTML = msgBox("warn", t("counting"));
     try{
-      const sm = await getDoc(doc(db,"tasks",sumId(round)));
-      let list = sm.exists() ? (sm.data().assignees || []) : [];
-      if(only) list = list.filter(x => x.includes(only));
-      if(!list.length){ out.innerHTML = msgBox("warn", t("noCounters")); return; }
-      const res = await Promise.all(list.sort().map(async em => ({em, done:await cnt(round,em,"done"), open:await cnt(round,em,"open")})));
-      const D = res.reduce((a,x) => a + x.done, 0), O = res.reduce((a,x) => a + x.open, 0), pc = (d,o) => (d+o) ? Math.round(100*d/(d+o)) + "%" : "-";
-      out.innerHTML = `<div class="scroll"><table><tr><th>${t("colCounter")}</th><th>${t("colDone")}</th><th>${t("colLeft")}</th><th></th><th>%</th></tr>` +
-        res.map(x => `<tr><td>${code(esc(x.em))}</td><td>${x.done}</td><td>${x.open}</td><td style="min-width:110px"><div class="bar"><i style="width:${pc(x.done,x.open)}"></i></div></td><td>${pc(x.done,x.open)}</td></tr>`).join("") +
-        `<tr><th>${t("total")}</th><th>${D}</th><th>${O}</th><th></th><th>${pc(D,O)}</th></tr></table></div>`;
+      const sn = await getDocs(query(collection(db,"teams"), where("day","==",day())));
+      const teams = sn.docs.map(d => ({id:d.id, ...d.data()})).filter(x => shifts().includes(x.shift)).sort((a,b) => a.round.localeCompare(b.round) || (a.createdAt || "").localeCompare(b.createdAt || ""));
+      if(!teams.length){ out.innerHTML = msgBox("warn", t("noTeams")); return; }
+      await pool(teams, 4, async tm => {
+        tm.rows = []; await Promise.all((tm.members || []).filter(em => !only || em.includes(only)).map(async em => { const [d,o] = await Promise.all([cnt3(tm.id, em, "done"), cnt3(tm.id, em, "open")]); tm.rows.push({em, d, o}); }));
+        tm.rows.sort((a,b) => (a.em === tm.lead ? -1 : b.em === tm.lead ? 1 : a.em.localeCompare(b.em)));
+      });
+      const pc = (d,o) => (d + o) ? Math.round(100 * d / (d + o)) + "%" : "-";
+      let D = 0, O = 0, body = "";
+      teams.forEach(tm => {
+        const d = tm.rows.reduce((a,x) => a + x.d, 0), o = tm.rows.reduce((a,x) => a + x.o, 0); D += d; O += o;
+        body += `<tr style="background:var(--soft)"><td><b>${code(esc(uname(tm.lead)))}</b> <span class="sub">${esc(fmtRound(tm.round))}</span></td><td>${d}</td><td>${o}</td><td style="min-width:110px"><div class="bar"><i style="width:${pc(d,o)}"></i></div></td><td>${pc(d,o)}</td></tr>` +
+          tm.rows.map(x => `<tr><td style="padding-inline-start:22px">${code(esc(uname(x.em)))}</td><td>${x.d}</td><td>${x.o}</td><td></td><td>${pc(x.d,x.o)}</td></tr>`).join("");
+      });
+      out.innerHTML = `<div class="scroll"><table><tr><th>${t("colPerson")}</th><th>${t("colDone")}</th><th>${t("colLeft")}</th><th></th><th>%</th></tr>${body}<tr><th>${t("total")}</th><th>${D}</th><th>${O}</th><th></th><th>${pc(D,O)}</th></tr></table></div>`;
     }catch(err){ out.innerHTML = msgBox("err", err.message); }
   };
   $("#rem").onclick = async () => {
-    const out = $("#rp"), round = norm($("#rd2").value), em = toEm($("#fe").value);
-    if(!round){ out.innerHTML = msgBox("warn", t("pickRound")); return; }
+    const out = $("#rp"), em = toEm($("#fe").value);
+    if(!day()){ out.innerHTML = msgBox("warn", t("pickDay")); return; }
     if(!em){ out.innerHTML = msgBox("warn", t("typeAcct")); return; }
     out.innerHTML = msgBox("warn", t("fetching"));
     try{
-      const snap = await getDocs(query(collection(db,"tasks"), where("round","==",round), where("assignedTo","==",em), where("status","==","open"), limit(500)));
-      const locs = snap.docs.map(d => d.data().location).sort();
-      out.innerHTML = msgBox(locs.length ? "warn" : "good", locs.length ? t("remainingOn",{em, n:locs.length}) + (locs.length === 500 ? " " + t("first500") : "") : t("finishedAll",{em})) +
+      let locs = [];
+      for(const r of rounds()){
+        const snap = await getDocs(query(collection(db,"tasks"), where("round","==",r), where("assignedTo","==",em), where("status","==","open"), limit(500)));
+        locs = locs.concat(snap.docs.map(d => d.data().location));
+      }
+      locs.sort(cmpLoc);
+      out.innerHTML = msgBox(locs.length ? "warn" : "good", locs.length ? t("remainingOn",{em:uname(em), n:locs.length}) + (locs.length >= 500 ? " " + t("first500") : "") : t("finishedAll",{em:uname(em)})) +
         (locs.length ? `<div style="max-height:260px;overflow:auto"><table>${locs.map(l => `<tr><td>${code(esc(l))}</td></tr>`).join("")}</table></div>` : "");
     }catch(err){ out.innerHTML = msgBox("err", err.message); }
   };
+  const fetchDone = async () => {
+    if(!day()){ const sn = await getDocs(query(collection(db,"tasks"), where("status","==","done"))); return sn.docs.map(d => d.data()).filter(x => x.lines); }
+    let all = [];
+    for(const r of rounds()){ const sn = await getDocs(query(collection(db,"tasks"), where("round","==",r), where("status","==","done"))); all = all.concat(sn.docs.map(d => d.data()).filter(x => x.lines)); }
+    return all;
+  };
   const buildExport = async () => {
-    const tt = (await fetchRound()).filter(x => x.status === "done").sort((p,q) => p.location.localeCompare(q.location));
+    const tt = (await fetchDone()).sort((p,q) => p.location.localeCompare(q.location));
     const diffOnly = $("#df").checked;
     const H = ["Item number","Product name","Batch number","Location","Inventory status","License plate","On-hand","Counted","Quantity","Source","Counted by","Round","Counted at"];
     const H2 = ["Item number","Product name","Batch number","Location","Inventory status","License plate","Counted","Counted by","Round","Counted at","Batch in stock file?","Batch created in D365?","Posted?"];
@@ -1054,10 +1214,11 @@ function tabRes(ab){
     }));
     return {t:tt, out, jr, ad};
   };
+  const fname = () => "cycle_count_" + (day() || "all") + (day() && S.rsh !== "all" ? "_S" + S.rsh : "");
   $("#ex").onclick = async () => {
     try{
       const {t:tt, out} = await buildExport();
-      download("cycle_count_" + (norm($("#rd2").value) || "all") + ".csv", csvOut(out));
+      download(fname() + ".csv", csvOut(out));
       $("#rx").innerHTML = msgBox("good", t("exportInfo",{t:tt.length, n:out.length - 1}));
     }catch(err){ $("#rx").innerHTML = msgBox("err", err.message); }
   };
@@ -1068,18 +1229,19 @@ function tabRes(ab){
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(jr), "Journal");
       if(ad.length > 1) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(ad), "Added - need setup");
-      XLSX.writeFile(wb, "cycle_count_" + (norm($("#rd2").value) || "all") + ".xlsx");
+      XLSX.writeFile(wb, fname() + ".xlsx");
       $("#rx").innerHTML = msgBox("good", t("exportXlsxInfo",{t:tt.length, j:jr.length - 1}) + (ad.length > 1 ? "\n" + t("exportAdded",{a:ad.length - 1}) : ""));
     }catch(err){ $("#rx").innerHTML = msgBox("err", err.message); }
   };
   $("#cn").onclick = async () => {
-    const out = $("#rz"), round = norm($("#rd2").value), em = toEm($("#fe").value);
-    if(!round){ out.innerHTML = msgBox("warn", t("pickRoundFirst")); return; }
-    if(!confirm(t("confirmCancel",{r:round, who:em ? t("forWho",{em}) : ""}))) return;
+    const out = $("#rz"), em = toEm($("#fe").value);
+    if(!day()){ out.innerHTML = msgBox("warn", t("pickDay")); return; }
+    const label = rounds().map(fmtRound).join(" + ");
+    if(!confirm(t("confirmCancel",{r:label, who:em ? t("forWho",{em:uname(em)}) : ""}))) return;
     try{
       let n = 0;
-      for(;;){
-        const cs = [where("round","==",round), where("status","==","open")];
+      for(const r of rounds()) for(;;){
+        const cs = [where("round","==",r), where("status","==","open")];
         if(em) cs.push(where("assignedTo","==",em));
         const snap = await getDocs(query(collection(db,"tasks"), ...cs, limit(450)));
         if(snap.empty) break;
@@ -1090,13 +1252,17 @@ function tabRes(ab){
     }catch(err){ out.innerHTML = msgBox("err", err.message); }
   };
   $("#dr").onclick = async () => {
-    const out = $("#rz"), round = norm($("#rd2").value);
-    if(!round){ out.innerHTML = msgBox("warn", t("pickRoundFirst")); return; }
-    if(prompt(t("confirmWipeRound",{r:round})) !== t("delWord")) return;
+    const out = $("#rz");
+    if(!day()){ out.innerHTML = msgBox("warn", t("pickDay")); return; }
+    const label = rounds().map(fmtRound).join(" + ");
+    if(prompt(t("confirmWipeShift",{r:label})) !== t("delWord")) return;
     try{
-      const n = await wipe(() => query(collection(db,"tasks"), where("round","==",round), limit(450)), out);
-      const b = writeBatch(db); b.delete(doc(db,"tasks",sumId(round))); await b.commit();
-      out.innerHTML = msgBox("good", t("wipedRound",{r:round, n}));
+      let n = 0;
+      for(const r of rounds()){
+        n += await wipe(() => query(collection(db,"tasks"), where("round","==",r), limit(450)), out);
+        await wipe(() => query(collection(db,"teams"), where("round","==",r), limit(450)), out);
+      }
+      out.innerHTML = msgBox("good", t("wipedShift",{n}));
     }catch(err){ out.innerHTML = msgBox("err", err.message); }
   };
   if($("#da")) $("#da").onclick = async () => {
@@ -1104,43 +1270,42 @@ function tabRes(ab){
     if(prompt(t("confirmWipeAll")) !== t("delWord")) return;
     try{
       const n = await wipe(() => query(collection(db,"tasks"), limit(450)), out);
+      await wipe(() => query(collection(db,"teams"), limit(450)), out);
       out.innerHTML = msgBox("good", t("wipedAll",{n}));
     }catch(err){ out.innerHTML = msgBox("err", err.message); }
   };
-  if(S.autoShow){ S.autoShow = false; $("#pg").click(); }
 }
 
-const rndInts = n => { const a = new Uint32Array(n); if(window.crypto && crypto.getRandomValues) crypto.getRandomValues(a); else for(let i=0;i<n;i++) a[i] = Math.floor(Math.random()*4294967296); return a; };
-const genPw = () => { const al = "abcdefghjkmnpqrstuvwxyz23456789"; return [...rndInts(6)].map(x => al[x % al.length]).join(""); };
+/* ================= users ================= */
 const secApp = () => { const a = initializeApp(firebaseConfig, "sec" + Date.now() + Math.floor(Math.random()*1e6)); return {app:a, auth:getAuth(a)}; };
 
 function tabUsers(ab){
-  ab.innerHTML = `<div class="card"><h2>${t("usersTitle")}</h2><p class="sub" style="margin:4px 0 0">${t("usersHelp")}</p>
-      <label for="nu">${t("usersLines")}</label><textarea id="nu" rows="5" placeholder="ahmed&#10;mona 4821x9&#10;omar"></textarea>
-      <button class="btn pri block" id="cu">${t("createUsers")}</button><div id="cr"></div></div>
-    <div class="card"><div class="row" style="justify-content:space-between"><h2>${t("usersList")}</h2><button class="btn sec sm" id="ur">${t("refresh")}</button></div>
-      <p class="sub" style="margin:4px 0 0">${t("pwStoreNote")}</p>
-      <div class="row wrapx" style="margin-top:12px"><input id="uf" placeholder="${t("findUser")}" autocapitalize="none"><button class="btn sec sm" id="sp" type="button">${t("showPw")}</button></div><div id="ul"></div></div>`;
+  ab.innerHTML = (isFull ? `<div class="card"><h2>${t("usersTitle")}</h2><p class="sub" style="margin:4px 0 0">${t("usersHelp")}</p>
+      <label for="nu">${t("usersLines")}</label><textarea id="nu" rows="5" placeholder="ahmed 4821ab&#10;mona 7733xy"></textarea>
+      <button class="btn pri block" id="cu">${t("createUsers")}</button><div id="cr"></div></div>` : "") +
+    `<div class="card"><div class="row wrapx" style="justify-content:space-between"><h2>${t("usersList")}</h2><div class="row wrapx"><button class="btn sec sm" id="urep">${t("usersReport")}</button><button class="btn sec sm" id="ur">${t("refresh")}</button></div></div>
+      <p class="sub" style="margin:4px 0 0">${isFull ? t("pwNote") : t("pwNoteView")}</p><div id="rrep"></div>
+      <div class="row wrapx" style="margin-top:12px"><input id="uf" placeholder="${t("findUser")}" autocapitalize="none">${isFull ? `<button class="btn sec sm" id="sp" type="button">${t("showPw")}</button>` : ""}</div><div id="ul"></div></div>`;
   let showPw = false, cache = [];
-  const label = s => s === "created" ? ["lime", t("uCreated")] : s === "adopted" ? ["soft", t("uAdopted")] : s === "exists" ? ["soft", t("uExists")] : s === "bad" ? ["soft", t("uBad")] : s === "short" ? ["soft", t("uShort")] : ["soft", s.replace(/^error:/, "")];
+  const label = s => s === "created" ? ["lime", t("uCreated")] : s === "adopted" ? ["soft", t("uAdopted")] : s === "exists" ? ["soft", t("uExists")] : s === "bad" ? ["soft", t("uBad")] : s === "nopw" ? ["soft", ""] : ["soft", s.replace(/^error:/, "")];
 
-  $("#cu").onclick = async () => {
+  if(isFull) $("#cu").onclick = async () => {
     const out = $("#cr"), lines = $("#nu").value.split(/\r?\n/).map(norm).filter(Boolean);
     if(!lines.length){ out.innerHTML = msgBox("warn", t("usersNeed")); return; }
     $("#cu").disabled = true;
-    const sec = secApp(), rows = []; let i = 0;
+    const sec = secApp(), rows = [], notes = []; let i = 0;
     try{
       for(const line of lines){
         i++; out.innerHTML = msgBox("warn", t("creating",{n:i, m:lines.length}));
-        const parts = line.split(/[\s,;]+/).filter(Boolean), u = lc(parts[0]), given = parts[1] || "", pw = given || genPw();
+        const parts = line.split(/[\s,;]+/).filter(Boolean), u = lc(parts[0]), pw = parts[1] || "";
         if(!/^[a-z0-9._-]{3,30}$/.test(u)){ rows.push({u:parts[0], pw:"", s:"bad"}); continue; }
-        if(pw.length < 6){ rows.push({u, pw:"", s:"short"}); continue; }
+        if(!pw){ notes.push(t("needPwLine",{u})); continue; }
+        if(pw.length < 6){ notes.push(t("pwShort",{u})); continue; }
         const em = u + "@cc.app"; let s = "";
         try{ await createUserWithEmailAndPassword(sec.auth, em, pw); s = "created"; }
         catch(e){
-          if(e.code === "auth/email-already-in-use"){
-            if(given){ try{ await signInWithEmailAndPassword(sec.auth, em, pw); s = "adopted"; }catch(e2){ s = "exists"; } } else s = "exists";
-          } else s = "error:" + e.message;
+          if(e.code === "auth/email-already-in-use"){ try{ await signInWithEmailAndPassword(sec.auth, em, pw); s = "adopted"; }catch(e2){ s = "exists"; } }
+          else s = "error:" + e.message;
         }
         if(s === "created" || s === "adopted"){
           try{ await signOut(sec.auth); }catch(e){}
@@ -1149,35 +1314,36 @@ function tabUsers(ab){
             await setDoc(doc(db,"userpw",u), {pw});
           }catch(e){ s = "error:" + e.message; }
         }
-        rows.push({u, pw: (s === "created" || s === "adopted") ? pw : "", s});
+        rows.push({u, pw:(s === "created" || s === "adopted") ? pw : "", s});
       }
     } finally { try{ await deleteApp(sec.app); }catch(e){} $("#cu").disabled = false; }
     const ok = rows.filter(r => r.pw);
-    out.innerHTML = `<div class="sp"></div><h2>${t("newAccounts")}</h2>${ok.length ? `<p class="sub" style="margin:4px 0 0">${t("pwWarn")}</p>` : ""}
+    out.innerHTML = (rows.length ? `<div class="sp"></div><h2>${t("newAccounts")}</h2>
       <div class="scroll"><table><tr><th>${t("colUser")}</th><th>${t("colPass")}</th><th>${t("colStatus")}</th></tr>${rows.map(r => { const [c, tx] = label(r.s); return `<tr><td>${code(esc(r.u))}</td><td>${r.pw ? code(esc(r.pw)) : "-"}</td><td style="white-space:normal;min-width:180px"><span class="chip ${c}">${esc(tx)}</span></td></tr>`; }).join("")}</table></div>
-      ${ok.length ? `<div class="row wrapx" style="margin-top:12px"><button class="btn pri sm" id="dl">${t("dlCsv")}</button><button class="btn sec sm" id="cp">${t("copyAll")}</button></div>` : ""}`;
+      ${ok.length ? `<div class="row wrapx" style="margin-top:12px"><button class="btn pri sm" id="dl">${t("dlCsv")}</button><button class="btn sec sm" id="cp">${t("copyAll")}</button></div>` : ""}` : "") + notes.map(x => msgBox("warn", x)).join("");
     if(ok.length){
       $("#dl").onclick = () => download("users_" + today() + ".csv", csvOut([["username","password"]].concat(ok.map(r => [r.u, r.pw]))));
       $("#cp").onclick = async () => { try{ await navigator.clipboard.writeText(ok.map(r => r.u + "\t" + r.pw).join("\n")); toast(t("copied")); }catch(e){} };
     }
-    $("#nu").value = ""; loadUsers();
+    if(ok.length) $("#nu").value = ""; loadUsers();
   };
 
   const draw = () => {
     const out = $("#ul"), q = lc($("#uf").value);
     if(!cache.length){ out.innerHTML = `<p class="sub">${t("noUsers")}</p>`; return; }
     const list = cache.filter(u => !q || u.username.includes(q));
-    out.innerHTML = `<div class="scroll"><table><tr><th>${t("colUser")}</th><th>${t("colPass")}</th><th>${t("colCount")}</th><th>${t("colLast")}</th><th>${t("colLastAt")}</th><th></th></tr>` +
-      list.map(u => `<tr><td>${code(esc(u.username))}</td><td>${u.pw ? code(showPw ? esc(u.pw) : "••••••") : "-"}</td><td>${u.n}</td><td>${u.st.lastLoc ? code(esc(u.st.lastLoc)) : t("notYet")}</td><td>${u.st.lastAt ? code(esc(fmtT(u.st.lastAt))) : "-"}</td><td><button class="btn sec sm" data-cp="${esc(u.username)}">${t("changePw")}</button></td></tr>`).join("") + `</table></div>`;
+    out.innerHTML = `<div class="scroll"><table><tr><th>${t("colUser")}</th>${isFull ? `<th>${t("colPass")}</th>` : ""}<th>${t("colCount")}</th><th>${t("colLast")}</th><th>${t("colLastAt")}</th>${isFull ? "<th></th>" : ""}</tr>` +
+      list.map(u => `<tr><td>${code(esc(u.username))}</td>${isFull ? `<td>${u.pw ? code(showPw ? esc(u.pw) : "••••••") : "-"}</td>` : ""}<td>${u.n}</td><td>${u.st.lastLoc ? code(esc(u.st.lastLoc)) : t("notYet")}</td><td>${u.st.lastAt ? code(esc(fmtT(u.st.lastAt))) : "-"}</td>${isFull ? `<td><button class="btn sec sm" data-cp="${esc(u.username)}">${t("changePw")}</button></td>` : ""}</tr>`).join("") + `</table></div>`;
     out.querySelectorAll("[data-cp]").forEach(b => b.onclick = () => openChange(b.dataset.cp));
   };
   async function loadUsers(){
     const out = $("#ul"); if(!out) return;
     out.innerHTML = msgBox("warn", t("loading"));
     try{
-      const [us, ps, st] = await Promise.all([getDocs(collection(db,"users")), getDocs(collection(db,"userpw")), getDocs(collection(db,"userstats"))]);
-      const pw = {}, stats = {}; ps.docs.forEach(d => pw[d.id] = d.data().pw); st.docs.forEach(d => stats[d.id] = d.data());
-      cache = us.docs.map(d => d.data()).sort((a,b) => a.username.localeCompare(b.username));
+      const [us, st] = await Promise.all([fetchUsers(), getDocs(collection(db,"userstats"))]);
+      let pw = {}; if(isFull){ const ps = await getDocs(collection(db,"userpw")); ps.docs.forEach(d => pw[d.id] = d.data().pw); }
+      const stats = {}; st.docs.forEach(d => stats[d.id] = d.data());
+      cache = us;
       const counts = await Promise.all(cache.map(u => getCountFromServer(query(collection(db,"tasks"), where("countedBy","==",u.email))).then(r => r.data().count).catch(() => 0)));
       cache.forEach((u,i) => { u.pw = pw[u.username] || ""; u.n = counts[i]; u.st = stats[u.email] || {}; });
       draw();
@@ -1187,14 +1353,14 @@ function tabUsers(ab){
     const usr = cache.find(x => x.username === u); closeZoom();
     const m = document.createElement("div"); m.className = "modal"; m.setAttribute("role","dialog"); m.setAttribute("aria-modal","true");
     m.innerHTML = `<div class="sheet"><h2>${t("changePw")}</h2><div style="margin-top:4px">${code(esc(u))}</div>
-      <label for="np">${t("newPw")}</label><div class="row"><input id="np" value="${genPw()}" autocomplete="off"><button class="btn sec sm" id="npg" type="button">${t("genPw")}</button></div>
+      <label for="np">${t("newPw")}</label><input id="np" autocomplete="off">
       <div id="npm"></div><div class="row" style="margin-top:16px"><button class="btn pri" id="nps" style="flex:2">${t("savePw")}</button><button class="btn sec" id="npc" style="flex:1">${t("cancel")}</button></div></div>`;
     m.addEventListener("click", e => { if(e.target === m) closeZoom(); });
-    document.body.appendChild(m);
-    $("#npc").onclick = closeZoom; $("#npg").onclick = () => { $("#np").value = genPw(); };
+    document.body.appendChild(m); $("#np").focus();
+    $("#npc").onclick = closeZoom;
     $("#nps").onclick = async () => {
       const np = $("#np").value.trim(), box = $("#npm");
-      if(np.length < 6){ box.innerHTML = msgBox("warn", t("uShort")); return; }
+      if(np.length < 6){ box.innerHTML = msgBox("warn", t("pwShort",{u})); return; }
       if(!usr || !usr.pw){ box.innerHTML = msgBox("warn", t("pwUnknown")); return; }
       $("#nps").disabled = true; box.innerHTML = msgBox("warn", t("writing"));
       const sec = secApp();
@@ -1210,12 +1376,38 @@ function tabUsers(ab){
       }finally{ try{ await deleteApp(sec.app); }catch(e){} }
     };
   }
+  $("#urep").onclick = async () => {
+    const box = $("#rrep"); box.innerHTML = msgBox("warn", t("reportBusy"));
+    try{
+      if(!cache.length) await loadUsers();
+      const tsn = await getDocs(collection(db,"teams")), teams = tsn.docs.map(d => ({id:d.id, ...d.data()}));
+      const jobs = []; teams.forEach(tm => (tm.members || []).forEach(em => jobs.push([tm, em])));
+      const res = [];
+      await pool(jobs, 8, async ([tm, em]) => {
+        const c = st => getCountFromServer(query(collection(db,"tasks"), where("team","==",tm.id), where("assignedTo","==",em), where("status","==",st))).then(r => r.data().count).catch(() => 0);
+        const [d, o] = await Promise.all([c("done"), c("open")]); res.push({tm, em, d, o});
+      });
+      res.sort((a,b) => uname(a.em).localeCompare(uname(b.em)) || a.tm.round.localeCompare(b.tm.round));
+      const r1 = [["Username"].concat(isFull ? ["Password"] : [], ["Created at","Created by","Locations counted (all time)","Last location","Last shift","Last counted at"])]
+        .concat(cache.map(u => [u.username].concat(isFull ? [u.pw || ""] : [], [fmtT(u.createdAt), uname(u.createdBy), u.n, u.st.lastLoc || "", u.st.lastRound ? fmtRound(u.st.lastRound) : "", fmtT(u.st.lastAt)])));
+      const r2 = [["Username","Day","Shift","Lead","Area","Assigned","Counted","Left"]]
+        .concat(res.map(x => [uname(x.em), x.tm.day, x.tm.shift, uname(x.tm.lead), x.tm.area, x.d + x.o, x.d, x.o]));
+      if(typeof XLSX !== "undefined"){
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(r1), "Users");
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(r2), "By shift");
+        XLSX.writeFile(wb, "users_report_" + today() + ".xlsx");
+      } else { download("users_" + today() + ".csv", csvOut(r1)); download("users_by_shift_" + today() + ".csv", csvOut(r2)); }
+      box.innerHTML = msgBox("good", t("reportOk"));
+    }catch(err){ box.innerHTML = msgBox("err", err.message); }
+  };
   $("#uf").addEventListener("input", draw);
   $("#ur").onclick = loadUsers;
-  $("#sp").onclick = () => { showPw = !showPw; $("#sp").textContent = showPw ? t("hidePw") : t("showPw"); draw(); };
+  if(isFull) $("#sp").onclick = () => { showPw = !showPw; $("#sp").textContent = showPw ? t("hidePw") : t("showPw"); draw(); };
   loadUsers();
 }
 
+/* ================= admins ================= */
 function tabAdmins(ab){
   ab.innerHTML = `<div class="card"><h2>${t("admins")}</h2><p class="sub" style="margin:4px 0 0">${t("adminsHelp")}</p><div id="adl"></div>
     <label for="nadm">${t("addAdmin")}</label><input id="nadm" type="email" placeholder="name@talabat.com" autocapitalize="none">
