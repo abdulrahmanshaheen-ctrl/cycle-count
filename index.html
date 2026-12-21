@@ -94,6 +94,7 @@ th{color:var(--muted);font-weight:600}
 .loc .go{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:var(--pri);color:var(--on-pri)}
 html[dir="rtl"] .go svg{transform:scaleX(-1)}
 .rd{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px}
+.grp{display:grid;gap:14px}
 .hero{text-align:center;padding:26px 16px}
 .hero .big{font-size:30px;font-weight:800;margin:6px 0}
 .hero p{margin:0 auto 6px;max-width:30ch;color:var(--muted)}
@@ -160,8 +161,8 @@ html[dir="rtl"] .go svg{transform:scaleX(-1)}
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script type="module">
-import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {initializeApp,deleteApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,createUserWithEmailAndPassword,updatePassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {getFirestore,doc,getDoc,setDoc,collection,query,where,getDocs,writeBatch,limit,getCountFromServer,arrayUnion,arrayRemove} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -186,6 +187,16 @@ const T = {
   navCount:"Counting", navAdmin:"Admin",
   leftLbl:"Locations left", countedLbl:"Counted", round:"Round {r}", assigned:"Assigned {d}", nLines:"Lines: {n}",
   emptyLoc:"Empty location, counts as zero", savedQty:"Quantities saved", start:"Start", noneLeft:"All done. You have no locations left.",
+  scanLocT:"Pick a location", scanLocHelp:"Scan the barcode of any location from your list to open it, or type to filter your list.", findLocPh:"Type a location code", notYours:"That location isn’t in your list. It may belong to another counter, or it may already be counted.", noMatch:"No location in your list matches that.",
+  tUsers:"Users", usersTitle:"Add users", usersHelp:"Accounts for the people who count. Each person signs in with a username and password.",
+  usersLines:"One user per line. Write only the username to get a password made for you, or the username, a space, then the password.", usersNeed:"Write at least one username.",
+  createUsers:"Create users", creating:"Creating {n} of {m}…", uCreated:"Created", uAdopted:"Already existed, added to the list",
+  uExists:"Already exists. To add it to the list, write its current password after the username.", uBad:"Username must be 3 to 30 letters, numbers, dots, dashes or underscores.", uShort:"Password must be at least 6 characters.",
+  newAccounts:"Accounts", pwWarn:"Write these passwords down or download them. You can also see them later in the list below.", dlCsv:"Download CSV", copyAll:"Copy", copied:"Copied", colStatus:"Status",
+  usersList:"All users", pwStoreNote:"Passwords are saved so full-access admins can see and change them. Use the generated passwords, never a personal one.", findUser:"Find a user",
+  showPw:"Show passwords", hidePw:"Hide passwords", colUser:"Username", colPass:"Password", colCount:"Locations counted", colLast:"Last location", colLastAt:"Last counted at", notYet:"Not yet", noUsers:"No users yet.",
+  changePw:"Change password", newPw:"New password", genPw:"Generate", savePw:"Save", cancel:"Cancel", pwChanged:"Password changed for {u}", pwFail:"Couldn’t change it: {m}",
+  pwUnknown:"The old password isn’t saved for this user, so it can’t be changed from here.", pwMismatch:"The saved password doesn’t match this account anymore. It may have been changed in Firebase.",
   back:"Locations", taskMissing:"This location doesn’t exist.", taskDone:"Location {loc} was already counted and doesn’t need another count.",
   lockTitle:"Confirm the location", lockHelp:"Scan the barcode on the shelf to make sure you’re in the right place.",
   locCode:"Location code", scanBtn:"Scan", confirm:"Confirm", wrongLoc:"That isn’t the location you were given ({v}). Check the shelf label and try again.",
@@ -251,6 +262,16 @@ const T = {
   navCount:"الجرد", navAdmin:"الإدارة",
   leftLbl:"المواقع المتبقية", countedLbl:"تم جردها", round:"الجولة {r}", assigned:"تم التوزيع {d}", nLines:"عدد الأسطر: {n}",
   emptyLoc:"موقع فارغ، يُسجَّل بالصفر", savedQty:"الكميات محفوظة", start:"ابدأ", noneLeft:"انتهيت. لا توجد مواقع متبقية لك.",
+  scanLocT:"اختيار موقع", scanLocHelp:"امسح باركود أي موقع من قائمتك لفتحه، أو اكتب لتصفية القائمة.", findLocPh:"اكتب رمز الموقع", notYours:"هذا الموقع ليس في قائمتك. قد يكون مع عامل آخر، أو تم جرده بالفعل.", noMatch:"لا يوجد موقع في قائمتك يطابق ما كتبته.",
+  tUsers:"المستخدمون", usersTitle:"إضافة مستخدمين", usersHelp:"حسابات للأشخاص الذين يقومون بالجرد. يدخل كل شخص باسم مستخدم وكلمة مرور.",
+  usersLines:"مستخدم في كل سطر. اكتب اسم المستخدم فقط لإنشاء كلمة مرور تلقائية، أو اكتب اسم المستخدم ثم مسافة ثم كلمة المرور.", usersNeed:"اكتب اسم مستخدم واحدًا على الأقل.",
+  createUsers:"إنشاء المستخدمين", creating:"جارٍ إنشاء {n} من {m}...", uCreated:"تم الإنشاء", uAdopted:"كان موجودًا وتمت إضافته للقائمة",
+  uExists:"موجود بالفعل. لإضافته للقائمة اكتب كلمة مروره الحالية بعد اسم المستخدم.", uBad:"اسم المستخدم من 3 إلى 30 حرفًا أو رقمًا أو نقطة أو شرطة أو شرطة سفلية.", uShort:"كلمة المرور 6 أحرف على الأقل.",
+  newAccounts:"الحسابات", pwWarn:"سجّل كلمات المرور هذه أو نزّلها. يمكنك أيضًا رؤيتها لاحقًا في القائمة بالأسفل.", dlCsv:"تحميل CSV", copyAll:"نسخ", copied:"تم النسخ", colStatus:"الحالة",
+  usersList:"كل المستخدمين", pwStoreNote:"تُحفظ كلمات المرور ليتمكن المشرفون أصحاب الصلاحيات الكاملة من رؤيتها وتغييرها. استخدم كلمات المرور التلقائية ولا تستخدم كلمة مرور شخصية.", findUser:"بحث عن مستخدم",
+  showPw:"إظهار كلمات المرور", hidePw:"إخفاء كلمات المرور", colUser:"اسم المستخدم", colPass:"كلمة المرور", colCount:"المواقع المجرودة", colLast:"آخر موقع", colLastAt:"وقت آخر جرد", notYet:"لم يبدأ بعد", noUsers:"لا يوجد مستخدمون بعد.",
+  changePw:"تغيير كلمة المرور", newPw:"كلمة المرور الجديدة", genPw:"إنشاء تلقائي", savePw:"حفظ", cancel:"إلغاء", pwChanged:"تم تغيير كلمة مرور {u}", pwFail:"تعذر التغيير: {m}",
+  pwUnknown:"كلمة المرور القديمة غير محفوظة لهذا المستخدم، لذلك لا يمكن تغييرها من هنا.", pwMismatch:"كلمة المرور المحفوظة لم تعد مطابقة لهذا الحساب. ربما تم تغييرها من Firebase.",
   back:"المواقع", taskMissing:"هذا الموقع غير موجود.", taskDone:"تم جرد الموقع {loc} من قبل ولا يحتاج إلى جرد مرة أخرى.",
   lockTitle:"تأكيد الموقع", lockHelp:"امسح الباركود الموجود على الرف للتأكد أنك في المكان الصحيح.",
   locCode:"رمز الموقع", scanBtn:"مسح", confirm:"تأكيد", wrongLoc:"هذا ليس الموقع المطلوب ({v}). تأكد من الملصق على الرف وحاول مرة أخرى.",
@@ -325,6 +346,8 @@ const ik = i => "i" + hh(lc(i));
 const taskId = (round, loc) => (round + "__" + loc).replace(/[\/\s]/g, "_");
 const msgBox = (cls, txt) => `<div class="msg ${cls}">${esc(txt)}</div>`;
 const today = () => new Date().toISOString().slice(0,10);
+const fmtT = iso => { if(!iso) return ""; const d = new Date(iso); if(isNaN(d)) return ""; const p = n => String(n).padStart(2,"0");
+  return d.getFullYear() + "-" + p(d.getMonth()+1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds()); };
 const svgGo = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`;
 const svgBack = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>`;
 const svgCam = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>`;
@@ -555,19 +578,42 @@ async function myTasks(force){
   tasks.forEach(x => { const r = x.round || "-"; const g = groups[r] = groups[r] || {at:"", list:[]}; g.list.push(x); if((x.assignedAt || "") > g.at) g.at = x.assignedAt || ""; });
   const order = Object.entries(groups).sort((a,b) => b[1].at.localeCompare(a[1].at));
   let h = `<div class="stats"><div class="card stat"><b>${tasks.length}</b><span>${t("leftLbl")}</span></div><div class="card stat"><b>${C.done}</b><span>${t("countedLbl")}</span></div></div>
+    <div class="card"><h2>${t("scanLocT")}</h2><p class="sub" style="margin:2px 0 0">${t("scanLocHelp")}</p>
+      <div class="row" style="margin-top:12px"><input id="lf" placeholder="${t("findLocPh")}" autocomplete="off" autocapitalize="none"><button class="btn pri icon" id="lScan" type="button" aria-label="${t("scanBtn")}">${svgCam}</button></div><div id="sm"></div></div>
     <div><button class="btn sec sm" id="rf">${t("refresh")}</button></div>`;
   if(!tasks.length) h += `<div class="card">${t("noneLeft")}</div>`;
   order.forEach(([r,g]) => {
-    h += `<div class="rd"><span class="chip soft">${t("round",{r:code(esc(r))})}</span>${g.at ? `<span class="sub">${t("assigned",{d:code(esc(g.at.slice(0,16).replace("T"," ")))})}</span>` : ""}</div>`;
+    h += `<div class="grp"><div class="rd"><span class="chip soft">${t("round",{r:code(esc(r))})}</span>${g.at ? `<span class="sub">${t("assigned",{d:code(esc(g.at.slice(0,16).replace("T"," ")))})}</span>` : ""}</div>`;
     g.list.forEach(x => {
       const saved = x.lines.some(l => l.counted !== null);
       const sub = (x.lines.length ? t("nLines",{n:x.lines.length}) : t("emptyLoc")) + (saved ? " · " + t("savedQty") : "");
-      h += `<button class="loc" data-id="${esc(x.id)}"><span class="info"><span class="big">${code(esc(x.location))}</span><br><span class="sub">${sub}</span></span><span class="go">${svgGo}</span></button>`;
+      h += `<button class="loc" data-id="${esc(x.id)}" data-code="${esc(x.location)}"><span class="info"><span class="big">${code(esc(x.location))}</span><br><span class="sub">${sub}</span></span><span class="go">${svgGo}</span></button>`;
     });
+    h += `</div>`;
   });
   view(h);
   $("#rf").onclick = () => myTasks(true);
   document.querySelectorAll("button.loc").forEach(b => b.onclick = () => navigate("#/task/" + encodeURIComponent(b.dataset.id)));
+  // pick any location: scan its barcode (or type its exact code) to open it directly, or type part of it to filter
+  const f = $("#lf");
+  const openByCode = v => {
+    const tk = C.tasks.find(x => lc(x.location) === lc(v));
+    if(!tk){ $("#sm").innerHTML = msgBox("warn", t("notYours")); return false; }
+    try{ localStorage.setItem("unl:" + tk.id, tk.assignedAt || "1"); }catch(e){}
+    navigate("#/task/" + encodeURIComponent(tk.id)); return true;
+  };
+  const applyFilter = () => {
+    const q = lc(f.value); let any = false;
+    document.querySelectorAll(".grp").forEach(g => {
+      let vis = 0;
+      g.querySelectorAll("button.loc").forEach(b => { const ok = !q || lc(b.dataset.code).includes(q); b.hidden = !ok; if(ok) vis++; });
+      g.hidden = !vis; if(vis) any = true;
+    });
+    $("#sm").innerHTML = (q && !any) ? msgBox("warn", t("noMatch")) : "";
+  };
+  f.addEventListener("input", applyFilter);
+  f.addEventListener("keydown", e => { if(e.key === "Enter" && lc(f.value) && C.tasks.some(x => lc(x.location) === lc(f.value))) openByCode(f.value); });
+  $("#lScan").onclick = () => scan(v => { f.value = v; openByCode(v); });
 }
 async function loadTask(id){
   let tk = C.tasks.find(x => x.id === id);
@@ -637,11 +683,11 @@ function openTask(tk){
     $("#back").onclick = async () => { await saveServer(false); navigate("#/"); };
     $("#phb").onclick = () => { photosOn = !photosOn; try{ localStorage.setItem("cc-photos", photosOn ? "1" : "0"); }catch(e){} render(lastHit); };
     document.querySelectorAll(".stepq input").forEach(inp => inp.oninput = () => {
-      const v = inp.value; tk.lines[+inp.dataset.i].counted = v === "" ? null : Number(v); save(); updateCount();
+      const v = inp.value, L = tk.lines[+inp.dataset.i]; L.counted = v === "" ? null : Number(v); if(v === "") delete L.at; else L.at = new Date().toISOString(); save(); updateCount();
     });
     document.querySelectorAll(".stepq button").forEach(b => b.onclick = () => {
       const i = +b.dataset.i, cur = tk.lines[i].counted, nv = Math.max(0, Math.round(((cur ?? 0) + (+b.dataset.s)) * 1000) / 1000);
-      tk.lines[i].counted = nv; b.closest(".line").querySelector("input").value = nv; save(); updateCount();
+      tk.lines[i].counted = nv; tk.lines[i].at = new Date().toISOString(); b.closest(".line").querySelector("input").value = nv; save(); updateCount();
     });
     document.querySelectorAll(".thumb[data-i]").forEach(b => b.onclick = () => openZoom(tk.lines[+b.dataset.i]));
     if(photosOn) hydrate(tk.lines);
@@ -676,7 +722,7 @@ function openTask(tk){
       const b = norm($("#nb").value), q = $("#nq").value;
       if(!b || q === ""){ $("#ne").innerHTML = msgBox("warn", t("needBQ")); return; }
       const d = desc || (($("#nd") && $("#nd").value) || "");
-      tk.lines.push({item, desc:d, batch:b, status:$("#ns").value, lp:norm($("#nl").value), expected:0, counted:Number(q), source:"added"}); save(); render();
+      tk.lines.push({item, desc:d, batch:b, status:$("#ns").value, lp:norm($("#nl").value), expected:0, counted:Number(q), source:"added", at:new Date().toISOString()}); save(); render();
     };
   }
   async function handleItem(raw){
@@ -704,9 +750,11 @@ function openTask(tk){
   async function finish(){
     const pending = tk.lines.filter(l => l.counted === null).length;
     if(!confirm(pending ? t("finishPending",{n:pending}) : t("finishAsk"))) return;
-    tk.lines.forEach(l => { if(l.counted === null) l.counted = 0; });
+    const nowIso = new Date().toISOString();
+    tk.lines.forEach(l => { if(l.counted === null){ l.counted = 0; l.at = nowIso; } });
     try{
-      await setDoc(doc(db,"tasks",tk.id), {round:tk.round, location:tk.location, assignedTo:tk.assignedTo, assignedAt:tk.assignedAt || null, status:"done", lines:tk.lines, countedBy:lc(user.email), countedAt:new Date().toISOString()});
+      await setDoc(doc(db,"tasks",tk.id), {round:tk.round, location:tk.location, assignedTo:tk.assignedTo, assignedAt:tk.assignedAt || null, status:"done", lines:tk.lines, countedBy:lc(user.email), countedAt:nowIso});
+      try{ await setDoc(doc(db,"userstats",lc(user.email)), {lastLoc:tk.location, lastRound:tk.round, lastAt:nowIso}, {merge:true}); }catch(e){}
       try{ localStorage.removeItem(key); localStorage.removeItem("unl:" + tk.id); }catch(e){}
       C.tasks = C.tasks.filter(x => x.id !== tk.id); C.done++;
       navigate("#/"); toast(t("toastSaved"));
@@ -770,12 +818,13 @@ function persist(ids){
 }
 
 function adminView(){
-  const tabs = (isFull ? [["upload", t("tUpload")]] : []).concat([["dist", t("tDist")], ["res", t("tRes")]]).concat(isFull ? [["admins", t("tAdmins")]] : []);
+  const tabs = (isFull ? [["upload", t("tUpload")], ["users", t("tUsers")]] : []).concat([["dist", t("tDist")], ["res", t("tRes")]]).concat(isFull ? [["admins", t("tAdmins")]] : []);
   if(!tabs.some(x => x[0] === S.atab)) S.atab = "dist";
   view(`<div class="tabbar" role="group">${tabs.map(([v,x]) => `<button type="button" data-tab="${v}" aria-pressed="${S.atab === v}">${x}</button>`).join("")}</div><div id="ab"></div>`);
   document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { S.atab = b.dataset.tab; adminView(); });
   const ab = $("#ab");
   if(S.atab === "upload") tabUpload(ab);
+  else if(S.atab === "users") tabUsers(ab);
   else if(S.atab === "dist") tabDist(ab);
   else if(S.atab === "res") tabRes(ab);
   else tabAdmins(ab);
@@ -991,16 +1040,16 @@ function tabRes(ab){
   const buildExport = async () => {
     const tt = (await fetchRound()).filter(x => x.status === "done").sort((p,q) => p.location.localeCompare(q.location));
     const diffOnly = $("#df").checked;
-    const H = ["Item number","Product name","Batch number","Location","Inventory status","License plate","On-hand","Counted","Quantity","Source","Counted by","Round"];
-    const H2 = ["Item number","Product name","Batch number","Location","Inventory status","License plate","Counted","Counted by","Round","Batch in stock file?","Batch created in D365?","Posted?"];
+    const H = ["Item number","Product name","Batch number","Location","Inventory status","License plate","On-hand","Counted","Quantity","Source","Counted by","Round","Counted at"];
+    const H2 = ["Item number","Product name","Batch number","Location","Inventory status","License plate","Counted","Counted by","Round","Counted at","Batch in stock file?","Batch created in D365?","Posted?"];
     const known = new Set(stock.map(x => lc(x.item) + "|" + lc(x.batch)));
     const out = [H], jr = [H], ad = [H2];
     tt.forEach(x => x.lines.forEach(l => {
       const q = l.counted - l.expected;
       if(diffOnly && q === 0) return;
-      const row = [l.item, l.desc, l.batch, x.location, l.status, l.lp, l.expected, l.counted, q, l.source === "added" ? "Added" : "Stock", x.countedBy, x.round];
+      const row = [l.item, l.desc, l.batch, x.location, l.status, l.lp, l.expected, l.counted, q, l.source === "added" ? "Added" : "Stock", x.countedBy, x.round, fmtT(l.at || x.countedAt)];
       out.push(row);
-      if(l.source === "added") ad.push([l.item, l.desc, l.batch, x.location, l.status, l.lp, l.counted, x.countedBy, x.round, stock.length ? (known.has(lc(l.item) + "|" + lc(l.batch)) ? "Yes" : "No") : "?", "", ""]);
+      if(l.source === "added") ad.push([l.item, l.desc, l.batch, x.location, l.status, l.lp, l.counted, x.countedBy, x.round, fmtT(l.at || x.countedAt), stock.length ? (known.has(lc(l.item) + "|" + lc(l.batch)) ? "Yes" : "No") : "?", "", ""]);
       else jr.push(row);
     }));
     return {t:tt, out, jr, ad};
@@ -1059,6 +1108,112 @@ function tabRes(ab){
     }catch(err){ out.innerHTML = msgBox("err", err.message); }
   };
   if(S.autoShow){ S.autoShow = false; $("#pg").click(); }
+}
+
+const rndInts = n => { const a = new Uint32Array(n); if(window.crypto && crypto.getRandomValues) crypto.getRandomValues(a); else for(let i=0;i<n;i++) a[i] = Math.floor(Math.random()*4294967296); return a; };
+const genPw = () => { const al = "abcdefghjkmnpqrstuvwxyz23456789"; return [...rndInts(6)].map(x => al[x % al.length]).join(""); };
+const secApp = () => { const a = initializeApp(firebaseConfig, "sec" + Date.now() + Math.floor(Math.random()*1e6)); return {app:a, auth:getAuth(a)}; };
+
+function tabUsers(ab){
+  ab.innerHTML = `<div class="card"><h2>${t("usersTitle")}</h2><p class="sub" style="margin:4px 0 0">${t("usersHelp")}</p>
+      <label for="nu">${t("usersLines")}</label><textarea id="nu" rows="5" placeholder="ahmed&#10;mona 4821x9&#10;omar"></textarea>
+      <button class="btn pri block" id="cu">${t("createUsers")}</button><div id="cr"></div></div>
+    <div class="card"><div class="row" style="justify-content:space-between"><h2>${t("usersList")}</h2><button class="btn sec sm" id="ur">${t("refresh")}</button></div>
+      <p class="sub" style="margin:4px 0 0">${t("pwStoreNote")}</p>
+      <div class="row wrapx" style="margin-top:12px"><input id="uf" placeholder="${t("findUser")}" autocapitalize="none"><button class="btn sec sm" id="sp" type="button">${t("showPw")}</button></div><div id="ul"></div></div>`;
+  let showPw = false, cache = [];
+  const label = s => s === "created" ? ["lime", t("uCreated")] : s === "adopted" ? ["soft", t("uAdopted")] : s === "exists" ? ["soft", t("uExists")] : s === "bad" ? ["soft", t("uBad")] : s === "short" ? ["soft", t("uShort")] : ["soft", s.replace(/^error:/, "")];
+
+  $("#cu").onclick = async () => {
+    const out = $("#cr"), lines = $("#nu").value.split(/\r?\n/).map(norm).filter(Boolean);
+    if(!lines.length){ out.innerHTML = msgBox("warn", t("usersNeed")); return; }
+    $("#cu").disabled = true;
+    const sec = secApp(), rows = []; let i = 0;
+    try{
+      for(const line of lines){
+        i++; out.innerHTML = msgBox("warn", t("creating",{n:i, m:lines.length}));
+        const parts = line.split(/[\s,;]+/).filter(Boolean), u = lc(parts[0]), given = parts[1] || "", pw = given || genPw();
+        if(!/^[a-z0-9._-]{3,30}$/.test(u)){ rows.push({u:parts[0], pw:"", s:"bad"}); continue; }
+        if(pw.length < 6){ rows.push({u, pw:"", s:"short"}); continue; }
+        const em = u + "@cc.app"; let s = "";
+        try{ await createUserWithEmailAndPassword(sec.auth, em, pw); s = "created"; }
+        catch(e){
+          if(e.code === "auth/email-already-in-use"){
+            if(given){ try{ await signInWithEmailAndPassword(sec.auth, em, pw); s = "adopted"; }catch(e2){ s = "exists"; } } else s = "exists";
+          } else s = "error:" + e.message;
+        }
+        if(s === "created" || s === "adopted"){
+          try{ await signOut(sec.auth); }catch(e){}
+          try{
+            await setDoc(doc(db,"users",u), {username:u, email:em, createdAt:new Date().toISOString(), createdBy:lc(user.email)}, {merge:true});
+            await setDoc(doc(db,"userpw",u), {pw});
+          }catch(e){ s = "error:" + e.message; }
+        }
+        rows.push({u, pw: (s === "created" || s === "adopted") ? pw : "", s});
+      }
+    } finally { try{ await deleteApp(sec.app); }catch(e){} $("#cu").disabled = false; }
+    const ok = rows.filter(r => r.pw);
+    out.innerHTML = `<div class="sp"></div><h2>${t("newAccounts")}</h2>${ok.length ? `<p class="sub" style="margin:4px 0 0">${t("pwWarn")}</p>` : ""}
+      <div class="scroll"><table><tr><th>${t("colUser")}</th><th>${t("colPass")}</th><th>${t("colStatus")}</th></tr>${rows.map(r => { const [c, tx] = label(r.s); return `<tr><td>${code(esc(r.u))}</td><td>${r.pw ? code(esc(r.pw)) : "-"}</td><td style="white-space:normal;min-width:180px"><span class="chip ${c}">${esc(tx)}</span></td></tr>`; }).join("")}</table></div>
+      ${ok.length ? `<div class="row wrapx" style="margin-top:12px"><button class="btn pri sm" id="dl">${t("dlCsv")}</button><button class="btn sec sm" id="cp">${t("copyAll")}</button></div>` : ""}`;
+    if(ok.length){
+      $("#dl").onclick = () => download("users_" + today() + ".csv", csvOut([["username","password"]].concat(ok.map(r => [r.u, r.pw]))));
+      $("#cp").onclick = async () => { try{ await navigator.clipboard.writeText(ok.map(r => r.u + "\t" + r.pw).join("\n")); toast(t("copied")); }catch(e){} };
+    }
+    $("#nu").value = ""; loadUsers();
+  };
+
+  const draw = () => {
+    const out = $("#ul"), q = lc($("#uf").value);
+    if(!cache.length){ out.innerHTML = `<p class="sub">${t("noUsers")}</p>`; return; }
+    const list = cache.filter(u => !q || u.username.includes(q));
+    out.innerHTML = `<div class="scroll"><table><tr><th>${t("colUser")}</th><th>${t("colPass")}</th><th>${t("colCount")}</th><th>${t("colLast")}</th><th>${t("colLastAt")}</th><th></th></tr>` +
+      list.map(u => `<tr><td>${code(esc(u.username))}</td><td>${u.pw ? code(showPw ? esc(u.pw) : "••••••") : "-"}</td><td>${u.n}</td><td>${u.st.lastLoc ? code(esc(u.st.lastLoc)) : t("notYet")}</td><td>${u.st.lastAt ? code(esc(fmtT(u.st.lastAt))) : "-"}</td><td><button class="btn sec sm" data-cp="${esc(u.username)}">${t("changePw")}</button></td></tr>`).join("") + `</table></div>`;
+    out.querySelectorAll("[data-cp]").forEach(b => b.onclick = () => openChange(b.dataset.cp));
+  };
+  async function loadUsers(){
+    const out = $("#ul"); if(!out) return;
+    out.innerHTML = msgBox("warn", t("loading"));
+    try{
+      const [us, ps, st] = await Promise.all([getDocs(collection(db,"users")), getDocs(collection(db,"userpw")), getDocs(collection(db,"userstats"))]);
+      const pw = {}, stats = {}; ps.docs.forEach(d => pw[d.id] = d.data().pw); st.docs.forEach(d => stats[d.id] = d.data());
+      cache = us.docs.map(d => d.data()).sort((a,b) => a.username.localeCompare(b.username));
+      const counts = await Promise.all(cache.map(u => getCountFromServer(query(collection(db,"tasks"), where("countedBy","==",u.email))).then(r => r.data().count).catch(() => 0)));
+      cache.forEach((u,i) => { u.pw = pw[u.username] || ""; u.n = counts[i]; u.st = stats[u.email] || {}; });
+      draw();
+    }catch(err){ out.innerHTML = msgBox("err", err.message); }
+  }
+  function openChange(u){
+    const usr = cache.find(x => x.username === u); closeZoom();
+    const m = document.createElement("div"); m.className = "modal"; m.setAttribute("role","dialog"); m.setAttribute("aria-modal","true");
+    m.innerHTML = `<div class="sheet"><h2>${t("changePw")}</h2><div style="margin-top:4px">${code(esc(u))}</div>
+      <label for="np">${t("newPw")}</label><div class="row"><input id="np" value="${genPw()}" autocomplete="off"><button class="btn sec sm" id="npg" type="button">${t("genPw")}</button></div>
+      <div id="npm"></div><div class="row" style="margin-top:16px"><button class="btn pri" id="nps" style="flex:2">${t("savePw")}</button><button class="btn sec" id="npc" style="flex:1">${t("cancel")}</button></div></div>`;
+    m.addEventListener("click", e => { if(e.target === m) closeZoom(); });
+    document.body.appendChild(m);
+    $("#npc").onclick = closeZoom; $("#npg").onclick = () => { $("#np").value = genPw(); };
+    $("#nps").onclick = async () => {
+      const np = $("#np").value.trim(), box = $("#npm");
+      if(np.length < 6){ box.innerHTML = msgBox("warn", t("uShort")); return; }
+      if(!usr || !usr.pw){ box.innerHTML = msgBox("warn", t("pwUnknown")); return; }
+      $("#nps").disabled = true; box.innerHTML = msgBox("warn", t("writing"));
+      const sec = secApp();
+      try{
+        await signInWithEmailAndPassword(sec.auth, usr.email, usr.pw);
+        await updatePassword(sec.auth.currentUser, np);
+        try{ await signOut(sec.auth); }catch(e){}
+        await setDoc(doc(db,"userpw",u), {pw:np}, {merge:true});
+        usr.pw = np; closeZoom(); draw(); toast(t("pwChanged",{u}));
+      }catch(e){
+        $("#nps").disabled = false;
+        box.innerHTML = msgBox("err", /invalid-credential|wrong-password/.test(e.code || "") ? t("pwMismatch") : t("pwFail",{m:e.message}));
+      }finally{ try{ await deleteApp(sec.app); }catch(e){} }
+    };
+  }
+  $("#uf").addEventListener("input", draw);
+  $("#ur").onclick = loadUsers;
+  $("#sp").onclick = () => { showPw = !showPw; $("#sp").textContent = showPw ? t("hidePw") : t("showPw"); draw(); };
+  loadUsers();
 }
 
 function tabAdmins(ab){
